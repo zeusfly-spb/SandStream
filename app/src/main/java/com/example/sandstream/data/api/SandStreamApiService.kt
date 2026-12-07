@@ -1,0 +1,37 @@
+package com.example.sandstream.data.api
+
+import com.example.sandstream.data.model.*
+import retrofit2.http.*
+
+interface SandStreamApiService {
+    @GET("api/catalog/listings/")
+    suspend fun getListings(
+        @Query("material_type") materialTypeId: Int? = null,
+        @Query("city") cityId: Int? = null,
+        @Query("search") search: String? = null
+    ): List<Listing>
+
+    @GET("api/catalog/listings/{id}/")
+    suspend fun getListingDetail(@Path("id") id: String): Listing
+
+    @POST("api/catalog/listings/")
+    suspend fun createListing(@Body listing: Map<String, @JvmSuppressWildcards Any>): Listing
+
+    @GET("api/catalog/materials/")
+    suspend fun getMaterialTypes(): List<MaterialType>
+
+    @GET("api/catalog/cities/")
+    suspend fun getCities(): List<City>
+
+    @GET("api/accounts/users/")
+    suspend fun getUserByTelegramId(@Query("telegram_id") telegramId: Long): List<TelegramUser>
+
+    @POST("api/accounts/users/")
+    suspend fun registerUser(@Body user: Map<String, @JvmSuppressWildcards Any>): TelegramUser
+
+    @GET("api/catalog/subscriptions/")
+    suspend fun getSubscriptions(@Query("telegram_id") telegramId: Long): List<Subscription>
+
+    @POST("api/catalog/subscriptions/")
+    suspend fun createSubscription(@Body subscription: Map<String, @JvmSuppressWildcards Any>): Subscription
+}
