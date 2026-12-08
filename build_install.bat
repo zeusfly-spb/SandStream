@@ -1,4 +1,3 @@
-
 @echo off
 chcp 65001 >nul
 title SandStream — Build and Install
@@ -87,5 +86,3 @@ echo ==========================================
 echo       SUCCESS! SANDSTREAM INSTALLED
 echo ==========================================
 echo.
-
-pause

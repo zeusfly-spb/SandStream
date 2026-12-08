@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(horizontal = 24.dp, vertical = 2.dp),
+                                    .padding(horizontal = 20.dp, vertical = 2.dp),
                                 shape = RoundedCornerShape(
                                     topStart = 0.dp,
                                     topEnd = 0.dp,
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Каталог",
-                                                style = MaterialTheme.typography.titleSmall,
+                                                style = MaterialTheme.typography.titleMedium,
                                                 color = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -114,7 +114,7 @@ class MainActivity : ComponentActivity() {
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Профиль",
-                                                style = MaterialTheme.typography.titleSmall,
+                                                style = MaterialTheme.typography.titleMedium,
                                                 color = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                                 fontWeight = FontWeight.SemiBold
                                             )
