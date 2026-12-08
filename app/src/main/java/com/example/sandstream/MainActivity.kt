@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
                                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     Surface(
-                                        modifier = Modifier.weight(1f).height(44.dp).clickable {
+                                        modifier = Modifier.weight(1f).height(48.dp).clickable {
                                             if (currentRoute != "catalog") {
                                                 navController.navigate("catalog") {
                                                     popUpTo("catalog") { inclusive = true }
@@ -79,13 +80,13 @@ class MainActivity : ComponentActivity() {
                                             Icon(
                                                 Icons.Default.Home,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(20.dp),
                                                 tint = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Каталог",
-                                                style = MaterialTheme.typography.titleMedium,
+                                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                                                 color = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1),
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -93,7 +94,7 @@ class MainActivity : ComponentActivity() {
                                     }
 
                                     Surface(
-                                        modifier = Modifier.weight(1f).height(44.dp).clickable {
+                                        modifier = Modifier.weight(1f).height(48.dp).clickable {
                                             if (currentRoute != "profile") {
                                                 navController.navigate("profile")
                                             }
@@ -109,13 +110,13 @@ class MainActivity : ComponentActivity() {
                                             Icon(
                                                 Icons.Default.Person,
                                                 contentDescription = null,
-                                                modifier = Modifier.size(18.dp),
+                                                modifier = Modifier.size(20.dp),
                                                 tint = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Профиль",
-                                                style = MaterialTheme.typography.titleMedium,
+                                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
                                                 color = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1),
                                                 fontWeight = FontWeight.SemiBold
                                             )

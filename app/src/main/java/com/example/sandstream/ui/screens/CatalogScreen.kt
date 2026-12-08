@@ -65,16 +65,16 @@ fun CatalogScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text("Найдите нужный материал", style = MaterialTheme.typography.titleMedium)
+                    Text("Найдите нужный материал", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         "Предложения от поставщиков и частных продавцов",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(14.dp))
@@ -167,10 +167,10 @@ fun CatalogScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Предложения", style = MaterialTheme.typography.titleLarge)
+                        Text("Предложения", style = MaterialTheme.typography.titleMedium)
                         Text(
                             "${viewModel.listings.size} найдено",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -204,7 +204,7 @@ fun CatalogScreen(
 
 @Composable
 private fun FilterSectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
 }
 
 @Composable
@@ -271,7 +271,7 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
                     )
                     Text(
                         listing.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -280,7 +280,7 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
             Column(Modifier.padding(16.dp)) {
                 Text(
                     priceText,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.secondary,
                     fontWeight = FontWeight.Bold
                 )
