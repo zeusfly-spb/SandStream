@@ -1,82 +1,197 @@
 package com.example.sandstream.ui.screens
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.sandstream.ui.theme.SandStreamTheme
 import com.example.sandstream.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(
-    viewModel: ProfileViewModel,
-    onBack: () -> Unit
-) {
+fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Профиль и подписки") }
+                title = {
+                    Column {
+                        Text("ЛИЧНЫЙ КАБИНЕТ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text("Профиль", style = MaterialTheme.typography.titleLarge)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Авторизация по Telegram ID", style = MaterialTheme.typography.titleMedium)
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = viewModel.telegramIdInput,
-                    onValueChange = { viewModel.telegramIdInput = it },
-                    label = { Text("Telegram ID") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true
-                )
-                Button(onClick = {
-                    viewModel.telegramIdInput.toLongOrNull()?.let { id ->
-                        viewModel.loadUserAndSubscriptions(id)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = MaterialTheme.colorScheme.primary,
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.13f)) {
+                        Icon(Icons.Outlined.Person, null, Modifier.padding(15.dp).size(30.dp), tint = MaterialTheme.colorScheme.onPrimary)
                     }
-                }) {
-                    Text("Войти")
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text("Sand Stream", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        Text("Ваш профиль и настройки", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f))
+                    }
+                }
+            }
+
+            ProfileSection(title = "Доступ к аккаунту", icon = { Icon(Icons.Outlined.Shield, null) }) {
+                Text(
+                    "Введите Telegram ID для загрузки профиля.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = viewModel.telegramIdInput,
+                        onValueChange = { viewModel.telegramIdInput = it },
+                        label = { Text("Telegram ID") },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        shape = RoundedCornerShape(13.dp)
+                    )
+                    Button(
+                        onClick = {
+                            viewModel.telegramIdInput.toLongOrNull()?.let { id ->
+                                viewModel.loadUserAndSubscriptions(id)
+                            }
+                        },
+                        shape = RoundedCornerShape(13.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 15.dp)
+                    ) {
+                        Text("Войти")
+                    }
+                }
+            }
+
+            if (viewModel.isLoading) {
+                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
                 }
             }
 
             viewModel.currentUser?.let { user ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text("Имя: ${user.first_name ?: "Не указано"}", style = MaterialTheme.typography.titleMedium)
-                        Text("Telegram ID: ${user.telegram_id}")
-                        Text("Роль: ${user.role}")
-                        Text("Телефон: ${user.phone.takeIf { !it.isNullOrBlank() } ?: "Не указан"}")
+                ProfileSection(title = "Данные пользователя", icon = { Icon(Icons.Outlined.Person, null) }) {
+                    Text(
+                        user.first_name?.takeIf { it.isNotBlank() } ?: "Пользователь Sand Stream",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    ProfileDataRow("Telegram ID", user.telegram_id.toString())
+                    ProfileDataRow("Роль", user.role ?: "Пользователь")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(9.dp))
+                        Text(user.phone?.takeIf { it.isNotBlank() } ?: "Телефон не указан", style = MaterialTheme.typography.bodyMedium)
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Мои подписки на уведомления", style = MaterialTheme.typography.titleMedium)
-
-                if (viewModel.subscriptions.isEmpty()) {
-                    Text("У вас нет активных подписок. Вы можете подписаться на материалы через Telegram-бота @sand_stream_bot.", style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(viewModel.subscriptions) { sub ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text("Материал: ${sub.material_type?.name ?: "Все"}")
-                                    Text("Город: ${sub.city?.name ?: "Все"}")
+                ProfileSection(title = "Подписки и уведомления", icon = { Icon(Icons.Outlined.Notifications, null) }) {
+                    if (viewModel.subscriptions.isEmpty()) {
+                        Text(
+                            "У вас пока нет активных подписок. Управление подписками доступно через Telegram-бота @sand_stream_bot.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        viewModel.subscriptions.forEach { sub ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(13.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(13.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Outlined.Subscriptions, null, tint = MaterialTheme.colorScheme.primary)
+                                    Spacer(Modifier.width(11.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(sub.material_type?.name ?: "Все материалы", style = MaterialTheme.typography.titleSmall)
+                                        Text(sub.city?.name ?: "Все города", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = if (sub.is_active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+                                    ) {
+                                        Text(
+                                            if (sub.is_active) "Активна" else "Пауза",
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(20.dp))
         }
+    }
+}
+
+@Composable
+private fun ProfileSection(title: String, icon: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.secondary) { icon() }
+                Spacer(Modifier.width(9.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ProfileDataRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ProfileScreenPreview() {
+    SandStreamTheme {
+        ProfileScreen(viewModel = ProfileViewModel(), onBack = {})
     }
 }

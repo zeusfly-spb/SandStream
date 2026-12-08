@@ -1,83 +1,146 @@
 package com.example.sandstream.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.sandstream.ui.viewmodel.ListingDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListingDetailScreen(
-    viewModel: ListingDetailViewModel,
-    onBack: () -> Unit
-) {
+fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
     val listing = viewModel.listing
-
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Детали объявления") },
+                title = { Text("Объявление", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { innerPadding ->
-        if (viewModel.isLoading) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+        when {
+            viewModel.isLoading -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
             }
-        } else if (listing == null) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Объявление не найдено")
+            listing == null -> Box(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.Inventory2, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(12.dp))
+                    Text("Объявление не найдено", style = MaterialTheme.typography.titleLarge)
+                }
             }
-        } else {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(16.dp)
-                    .verticalScroll(rememberScrollState())
-            ) {
-                Text(listing.title, style = MaterialTheme.typography.headlineSmall)
-                Spacer(modifier = Modifier.height(8.dp))
-
-                val priceText = listing.price?.let { "$it ${listing.price_unit ?: "руб."}" } ?: "Цена не указана"
-                Text("Цена: $priceText", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-
-                Spacer(modifier = Modifier.height(8.dp))
-                val materialName = listing.material_type?.name ?: listing.material_raw ?: "Не указано"
-                val cityName = listing.city?.name ?: listing.city_raw ?: "Не указано"
-                Text("Материал: $materialName")
-                Text("Город/Регион: $cityName")
-                listing.quantity?.let {
-                    Text("Объем: $it ${listing.quantity_unit ?: "м³"}")
+            else -> {
+                val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
+                val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
+                val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 20.dp)
+                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(22.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)) {
+                                Icon(Icons.Outlined.Inventory2, null, Modifier.padding(22.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text(materialName.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    Column(Modifier.padding(horizontal = 20.dp)) {
+                        Text(materialName.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(5.dp))
+                        Text(listing.title, style = MaterialTheme.typography.headlineMedium)
+                        Spacer(Modifier.height(12.dp))
+                        Text(priceText, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.height(5.dp))
+                        Text(
+                            listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "ед.") } ?: "Количество не указано",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    DetailSection("Характеристики") {
+                        DetailRow("Материал", materialName)
+                        DetailRow("Количество", listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "") } ?: "Не указано")
+                        DetailRow("Цена", listing.price?.let { it.toString() + " " + (listing.price_unit ?: "руб.") } ?: "Не указана")
+                        DetailRow("Город", cityName)
+                        DetailRow("Адрес", listing.address?.takeIf { it.isNotBlank() } ?: "Не указан")
+                    }
+                    DetailSection("Описание") {
+                        Text(
+                            listing.description?.takeIf { it.isNotBlank() } ?: "Продавец не добавил описание.",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    DetailSection("Продавец") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                                Icon(Icons.Outlined.Person, null, Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(listing.contact_name ?: listing.seller?.first_name ?: "Продавец", style = MaterialTheme.typography.titleMedium)
+                                Text("Контактное лицо", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary)
+                            Spacer(Modifier.width(10.dp))
+                            Text(listing.contact_phone ?: listing.seller?.phone ?: "Телефон не указан", style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    Spacer(Modifier.height(16.dp))
                 }
-                listing.address?.let {
-                    Text("Адрес: $it")
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("Описание", style = MaterialTheme.typography.titleMedium)
-                Text(listing.description.takeIf { !it.isNullOrBlank() } ?: "Без описания")
-
-                Spacer(modifier = Modifier.height(24.dp))
-                Divider()
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text("Контакты", style = MaterialTheme.typography.titleMedium)
-                Text("Контактное лицо: ${listing.contact_name ?: listing.seller?.first_name ?: "Не указано"}")
-                Text("Телефон: ${listing.contact_phone ?: listing.seller?.phone ?: "Не указан"}")
             }
         }
+    }
+}
+
+@Composable
+private fun DetailSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+    ) {
+        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(16.dp))
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
     }
 }

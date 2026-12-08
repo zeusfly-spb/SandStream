@@ -3,14 +3,26 @@ package com.example.sandstream.ui.screens
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.sandstream.ui.viewmodel.CreateListingViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -21,115 +33,199 @@ fun CreateListingScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Новое объявление") },
+                title = {
+                    Column {
+                        Text("\u041d\u043e\u0432\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text("Создание объявления", style = MaterialTheme.typography.titleLarge)
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
+        },
+        bottomBar = {
+            Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+                Button(
+                    onClick = {
+                        if (viewModel.title.isBlank()) {
+                            Toast.makeText(context, "Введите заголовок", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        viewModel.submitListing(telegramId) { success ->
+                            if (success) {
+                                Toast.makeText(context, "Объявление успешно опубликовано!", Toast.LENGTH_LONG).show()
+                                onBack()
+                            } else {
+                                Toast.makeText(context, "Ошибка публикации", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(54.dp),
+                    enabled = !viewModel.isSubmitting,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
+                ) {
+                    if (viewModel.isSubmitting) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
+                        Spacer(Modifier.width(10.dp))
+                    } else {
+                        Icon(Icons.Outlined.CheckCircle, null)
+                        Spacer(Modifier.width(9.dp))
+                    }
+                    Text(if (viewModel.isSubmitting) "Публикация..." else "Опубликовать объявление", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize().padding(innerPadding)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            OutlinedTextField(
-                value = viewModel.title,
-                onValueChange = { viewModel.title = it },
-                label = { Text("Заголовок объявления *") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = viewModel.description,
-                onValueChange = { viewModel.description = it },
-                label = { Text("Описание") },
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 3
-            )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = viewModel.price,
-                    onValueChange = { viewModel.price = it },
-                    label = { Text("Цена") },
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = viewModel.priceUnit,
-                    onValueChange = { viewModel.priceUnit = it },
-                    label = { Text("Ед. цены") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = viewModel.quantity,
-                    onValueChange = { viewModel.quantity = it },
-                    label = { Text("Количество") },
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = viewModel.quantityUnit,
-                    onValueChange = { viewModel.quantityUnit = it },
-                    label = { Text("Ед. изм.") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            OutlinedTextField(
-                value = viewModel.contactName,
-                onValueChange = { viewModel.contactName = it },
-                label = { Text("Контактное имя") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = viewModel.contactPhone,
-                onValueChange = { viewModel.contactPhone = it },
-                label = { Text("Телефон") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = viewModel.address,
-                onValueChange = { viewModel.address = it },
-                label = { Text("Адрес / Местоположение") },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    if (viewModel.title.isBlank()) {
-                        Toast.makeText(context, "Введите заголовок", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    viewModel.submitListing(telegramId) { success ->
-                        if (success) {
-                            Toast.makeText(context, "Объявление успешно опубликовано!", Toast.LENGTH_LONG).show()
-                            onBack()
-                        } else {
-                            Toast.makeText(context, "Ошибка публикации", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !viewModel.isSubmitting
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(18.dp)
             ) {
-                Text(if (viewModel.isSubmitting) "Публикация..." else "Опубликовать")
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)) {
+                        Icon(Icons.Outlined.Sell, null, Modifier.padding(11.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Разместите предложение", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Заполните основные данные о материале", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f))
+                    }
+                }
             }
+
+            FormSection(title = "Основная информация", icon = { Icon(Icons.Outlined.EditNote, null) }) {
+                PremiumField(
+                    value = viewModel.title,
+                    onValueChange = { viewModel.title = it },
+                    label = "Заголовок объявления *",
+                    placeholder = "Например, Песок карьерный — 20 м³"
+                )
+                PremiumField(
+                    value = viewModel.description,
+                    onValueChange = { viewModel.description = it },
+                    label = "Описание",
+                    placeholder = "Состояние материала, условия отгрузки...",
+                    minLines = 4
+                )
+            }
+
+            FormSection(title = "Количество и стоимость", icon = { Icon(Icons.Outlined.Payments, null) }) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PremiumField(
+                        value = viewModel.quantity,
+                        onValueChange = { viewModel.quantity = it },
+                        label = "Количество",
+                        modifier = Modifier.weight(1f)
+                    )
+                    PremiumField(
+                        value = viewModel.quantityUnit,
+                        onValueChange = { viewModel.quantityUnit = it },
+                        label = "Единица",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PremiumField(
+                        value = viewModel.price,
+                        onValueChange = { viewModel.price = it },
+                        label = "Цена",
+                        modifier = Modifier.weight(1f)
+                    )
+                    PremiumField(
+                        value = viewModel.priceUnit,
+                        onValueChange = { viewModel.priceUnit = it },
+                        label = "Ед. цены",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            FormSection(title = "Местоположение", icon = { Icon(Icons.Outlined.LocationOn, null) }) {
+                PremiumField(
+                    value = viewModel.address,
+                    onValueChange = { viewModel.address = it },
+                    label = "Адрес / местоположение",
+                    placeholder = "Укажите адрес или ориентир"
+                )
+            }
+
+            FormSection(title = "Контактные данные", icon = { Icon(Icons.Outlined.Person, null) }) {
+                PremiumField(
+                    value = viewModel.contactName,
+                    onValueChange = { viewModel.contactName = it },
+                    label = "Контактное имя"
+                )
+                PremiumField(
+                    value = viewModel.contactPhone,
+                    onValueChange = { viewModel.contactPhone = it },
+                    label = "Телефон",
+                    placeholder = "+7 ..."
+                )
+            }
+            Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+@Composable
+private fun FormSection(
+    title: String,
+    icon: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.secondary) { icon() }
+                Spacer(Modifier.width(9.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PremiumField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    placeholder: String = "",
+    minLines: Int = 1
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier,
+        label = { Text(label) },
+        placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
+        minLines = minLines,
+        singleLine = minLines == 1,
+        shape = RoundedCornerShape(13.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = MaterialTheme.colorScheme.background,
+            focusedContainerColor = MaterialTheme.colorScheme.background,
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
+        )
+    )
 }

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
@@ -29,36 +30,56 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val catalogViewModel: CatalogViewModel = viewModel()
                 val profileViewModel: ProfileViewModel = viewModel()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
-                        NavigationBar {
-                            val navBackStackEntry by navController.currentBackStackEntryAsState()
-                            val currentRoute = navBackStackEntry?.destination?.route
-
-                            NavigationBarItem(
-                                icon = { Icon(Icons.Default.Home, contentDescription = "Catalog") },
-                                label = { Text("Каталог") },
-                                selected = currentRoute == "catalog",
-                                onClick = {
-                                    if (currentRoute != "catalog") {
-                                        navController.navigate("catalog") {
-                                            popUpTo("catalog") { inclusive = true }
+                        if (currentRoute == "catalog" || currentRoute == "profile") {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                tonalElevation = 0.dp
+                            ) {
+                                NavigationBarItem(
+                                    icon = { Icon(Icons.Default.Home, contentDescription = "Каталог") },
+                                    label = { Text("Каталог") },
+                                    selected = currentRoute == "catalog",
+                                    onClick = {
+                                        if (currentRoute != "catalog") {
+                                            navController.navigate("catalog") {
+                                                popUpTo("catalog") { inclusive = true }
+                                            }
                                         }
-                                    }
-                                }
-                            )
-                            NavigationBarItem(
-                                icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
-                                label = { Text("Профиль") },
-                                selected = currentRoute == "profile",
-                                onClick = {
-                                    if (currentRoute != "profile") {
-                                        navController.navigate("profile")
-                                    }
-                                }
-                            )
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                )
+                                NavigationBarItem(
+                                    icon = { Icon(Icons.Default.Person, contentDescription = "Профиль") },
+                                    label = { Text("Профиль") },
+                                    selected = currentRoute == "profile",
+                                    onClick = {
+                                        if (currentRoute != "profile") {
+                                            navController.navigate("profile")
+                                        }
+                                    },
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                )
+                            }
                         }
                     }
                 ) { innerPadding ->
