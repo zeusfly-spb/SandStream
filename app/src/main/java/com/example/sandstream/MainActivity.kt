@@ -46,7 +46,12 @@ class MainActivity : ComponentActivity() {
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
                                     .padding(horizontal = 24.dp, vertical = 2.dp),
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(
+                                    topStart = 0.dp,
+                                    topEnd = 0.dp,
+                                    bottomStart = 20.dp,
+                                    bottomEnd = 20.dp
+                                ),
                                 color = MaterialTheme.colorScheme.surfaceVariant,
                                 tonalElevation = 2.dp
                             ) {
@@ -62,7 +67,7 @@ class MainActivity : ComponentActivity() {
                                                 }
                                             }
                                         },
-                                        shape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 0.dp, bottomEnd = 0.dp),
+                                        shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 20.dp, topEnd = 0.dp, bottomEnd = 0.dp),
                                         color = if (currentRoute == "catalog") MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
                                     ) {
                                         Row(
@@ -92,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                                 navController.navigate("profile")
                                             }
                                         },
-                                        shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 20.dp, bottomEnd = 20.dp),
+                                        shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 20.dp),
                                         color = if (currentRoute == "profile") MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
                                     ) {
                                         Row(
