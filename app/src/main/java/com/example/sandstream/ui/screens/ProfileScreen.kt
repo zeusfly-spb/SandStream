@@ -28,15 +28,36 @@ import com.example.sandstream.ui.viewmodel.ProfileViewModel
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick: () -> Unit) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = androidx.compose.ui.graphics.Color(0xFF17384D),
+                tonalElevation = 2.dp
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(56.dp)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        "Профиль",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+                    )
+                }
+            }
+        }
     ) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding)
                 .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("Профиль", style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(4.dp))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primary,
@@ -194,6 +215,7 @@ private fun ProfileDataRow(label: String, value: String) {
     }
 }
 
+@android.annotation.SuppressLint("ViewModelConstructorInComposable")
 @Preview(showBackground = true)
 @Composable
 fun ProfileScreenPreview() {

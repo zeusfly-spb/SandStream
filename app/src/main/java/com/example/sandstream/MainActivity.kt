@@ -9,7 +9,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -50,25 +49,22 @@ class MainActivity : ComponentActivity() {
                             Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .navigationBarsPadding()
-                                    .padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
-                                shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
+                                    .navigationBarsPadding(),
                                 color = Color(0xFF17384D),
                                 tonalElevation = 2.dp
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
                                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     Surface(
-                                        modifier = Modifier.weight(1f).height(48.dp).clickable {
+                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable {
                                             if (currentRoute != "catalog") {
                                                 navController.navigate("catalog") {
                                                     popUpTo("catalog") { inclusive = true }
                                                 }
                                             }
                                         },
-                                        shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 20.dp, topEnd = 0.dp, bottomEnd = 0.dp),
                                         color = if (currentRoute == "catalog") Color(0xFFE97828) else Color(0xFF29475B)
                                     ) {
                                         Row(
@@ -93,12 +89,11 @@ class MainActivity : ComponentActivity() {
                                     }
 
                                     Surface(
-                                        modifier = Modifier.weight(1f).height(48.dp).clickable {
+                                        modifier = Modifier.weight(1f).fillMaxHeight().clickable {
                                             if (currentRoute != "profile") {
                                                 navController.navigate("profile")
                                             }
                                         },
-                                        shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 20.dp),
                                         color = if (currentRoute == "profile") Color(0xFFE97828) else Color(0xFF29475B)
                                     ) {
                                         Row(
