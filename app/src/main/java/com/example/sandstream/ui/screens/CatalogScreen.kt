@@ -74,7 +74,7 @@ fun CatalogScreen(
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
