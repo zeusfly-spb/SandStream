@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.*
@@ -85,9 +86,10 @@ fun CatalogScreen(
                                     shape = RoundedCornerShape(22.dp),
                                     color = Color(0xFFD6CDE2)
                                 ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedMaterialType?.name ?: "Все материалы",
@@ -95,7 +97,14 @@ fun CatalogScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF1D1B20),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = null,
+                                            tint = Color(0xFF1D1B20),
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
@@ -146,9 +155,10 @@ fun CatalogScreen(
                                     shape = RoundedCornerShape(22.dp),
                                     color = Color(0xFFD6CDE2)
                                 ) {
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    Row(
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedCity?.name ?: "Все города",
@@ -156,7 +166,14 @@ fun CatalogScreen(
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF1D1B20),
                                             maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = null,
+                                            tint = Color(0xFF1D1B20),
+                                            modifier = Modifier.size(22.dp)
                                         )
                                     }
                                 }
