@@ -43,58 +43,42 @@ fun CatalogScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding(),
                 color = Color(0xFF17384D),
                 tonalElevation = 2.dp
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(48.dp)
-                        .padding(horizontal = 20.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        "Каталог",
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                        color = Color(0xFFFFFFFF),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Column(modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Left: Material Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            FilterSectionTitle("Материал")
-                            Spacer(Modifier.height(8.dp))
+                            Text("Материал", style = MaterialTheme.typography.labelMedium, color = Color(0xFFE7EDF1))
+                            Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { materialDropdownExpanded = true },
-                                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                                    shape = RoundedCornerShape(22.dp),
-                                    color = Color(0xFFD6CDE2)
+                                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = Color(0xFFFFFFFF)
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedMaterialType?.name ?: "Все материалы",
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF1D1B20),
                                             maxLines = 1,
@@ -102,7 +86,7 @@ fun CatalogScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             if (viewModel.selectedMaterialType != null) {
@@ -111,13 +95,13 @@ fun CatalogScreen(
                                                         viewModel.selectedMaterialType = null
                                                         viewModel.fetchListings()
                                                     },
-                                                    modifier = Modifier.size(22.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.Close,
                                                         contentDescription = "Сбросить",
                                                         tint = Color(0xFF1D1B20),
-                                                        modifier = Modifier.size(16.dp)
+                                                        modifier = Modifier.size(14.dp)
                                                     )
                                                 }
                                             }
@@ -125,7 +109,7 @@ fun CatalogScreen(
                                                 imageVector = Icons.Default.ArrowDropDown,
                                                 contentDescription = null,
                                                 tint = Color(0xFF1D1B20),
-                                                modifier = Modifier.size(22.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
@@ -168,23 +152,23 @@ fun CatalogScreen(
 
                         // Right: City Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            FilterSectionTitle("Город или регион")
-                            Spacer(Modifier.height(8.dp))
+                            Text("Город или регион", style = MaterialTheme.typography.labelMedium, color = Color(0xFFE7EDF1))
+                            Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { cityDropdownExpanded = true },
-                                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                                    shape = RoundedCornerShape(22.dp),
-                                    color = Color(0xFFD6CDE2)
+                                    modifier = Modifier.fillMaxWidth().height(40.dp),
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = Color(0xFFFFFFFF)
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedCity?.name ?: "Все города",
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
                                             color = Color(0xFF1D1B20),
                                             maxLines = 1,
@@ -192,7 +176,7 @@ fun CatalogScreen(
                                             modifier = Modifier.weight(1f)
                                         )
                                         Row(
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             if (viewModel.selectedCity != null) {
@@ -201,13 +185,13 @@ fun CatalogScreen(
                                                         viewModel.selectedCity = null
                                                         viewModel.fetchListings()
                                                     },
-                                                    modifier = Modifier.size(22.dp)
+                                                    modifier = Modifier.size(20.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.Close,
                                                         contentDescription = "Сбросить",
                                                         tint = Color(0xFF1D1B20),
-                                                        modifier = Modifier.size(16.dp)
+                                                        modifier = Modifier.size(14.dp)
                                                     )
                                                 }
                                             }
@@ -215,7 +199,7 @@ fun CatalogScreen(
                                                 imageVector = Icons.Default.ArrowDropDown,
                                                 contentDescription = null,
                                                 tint = Color(0xFF1D1B20),
-                                                modifier = Modifier.size(22.dp)
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
@@ -256,19 +240,27 @@ fun CatalogScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(16.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Предложения", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "${viewModel.listings.size} найдено",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Предложения", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "${viewModel.listings.size} найдено",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
