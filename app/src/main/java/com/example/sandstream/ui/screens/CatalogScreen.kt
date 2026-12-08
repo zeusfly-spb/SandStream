@@ -54,12 +54,19 @@ fun CatalogScreen(
                 color = Color(0xFF17384D),
                 tonalElevation = 2.dp
             ) {
-                Text(
-                    "Каталог",
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = Color(0xFFFFFFFF)
-                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        "Каталог",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = Color(0xFFFFFFFF)
+                    )
+                }
             }
         }
     ) { innerPadding ->
