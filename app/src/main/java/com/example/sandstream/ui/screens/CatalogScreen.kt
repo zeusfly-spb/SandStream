@@ -4,18 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -37,6 +33,9 @@ fun CatalogScreen(
     onListingClick: (String) -> Unit,
     onCreateClick: () -> Unit
 ) {
+    var materialDropdownExpanded by remember { mutableStateOf(false) }
+    var cityDropdownExpanded by remember { mutableStateOf(false) }
+
     Scaffold(
         containerColor = Color(0xFFF3F5F6),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -71,95 +70,130 @@ fun CatalogScreen(
         ) {
             item {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Text("Найдите нужный материал", style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "Предложения от поставщиков и частных продавцов",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    OutlinedTextField(
-                        value = viewModel.searchQuery,
-                        onValueChange = { viewModel.searchQuery = it },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Песок, щебень, гравий...") },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                        trailingIcon = {
-                            Row {
-                                if (viewModel.searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = {
-                                        viewModel.searchQuery = ""
-                                        viewModel.fetchListings()
-                                    }) {
-                                        Icon(Icons.Outlined.Close, contentDescription = "Clear")
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        // Left: Material Dropdown
+                        Column(modifier = Modifier.weight(1f)) {
+                            FilterSectionTitle("Материал")
+                            Spacer(Modifier.height(8.dp))
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    onClick = { materialDropdownExpanded = true },
+                                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = Color(0xFFD6CDE2)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = viewModel.selectedMaterialType?.name ?: "Все материалы",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1D1B20),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
-                                IconButton(onClick = { viewModel.fetchListings() }) {
-                                    Icon(Icons.Outlined.Search, contentDescription = "Search")
+                                DropdownMenu(
+                                    expanded = materialDropdownExpanded,
+                                    onDismissRequest = { materialDropdownExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Все материалы",
+                                                fontWeight = if (viewModel.selectedMaterialType == null) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.selectedMaterialType = null
+                                            materialDropdownExpanded = false
+                                            viewModel.fetchListings()
+                                        }
+                                    )
+                                    viewModel.materialTypes.forEach { material ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    material.name,
+                                                    fontWeight = if (viewModel.selectedMaterialType?.id == material.id) FontWeight.Bold else FontWeight.Normal
+                                                )
+                                            },
+                                            onClick = {
+                                                viewModel.selectedMaterialType = material
+                                                materialDropdownExpanded = false
+                                                viewModel.fetchListings()
+                                            }
+                                        )
+                                    }
                                 }
                             }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                            focusedContainerColor = MaterialTheme.colorScheme.surface,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
-                        )
-                    )
-                    Spacer(Modifier.height(18.dp))
-                    FilterSectionTitle("Материал")
-                    Spacer(Modifier.height(9.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item {
-                            FilterChip(
-                                selected = viewModel.selectedMaterialType == null,
-                                onClick = {
-                                    viewModel.selectedMaterialType = null
-                                    viewModel.fetchListings()
-                                },
-                                label = { Text("Все материалы") },
-                                shape = RoundedCornerShape(12.dp)
-                            )
                         }
-                        items(viewModel.materialTypes) { material ->
-                            FilterChip(
-                                selected = viewModel.selectedMaterialType?.id == material.id,
-                                onClick = {
-                                    viewModel.selectedMaterialType = material
-                                    viewModel.fetchListings()
-                                },
-                                label = { Text(material.name) },
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    FilterSectionTitle("Город или регион")
-                    Spacer(Modifier.height(9.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item {
-                            FilterChip(
-                                selected = viewModel.selectedCity == null,
-                                onClick = {
-                                    viewModel.selectedCity = null
-                                    viewModel.fetchListings()
-                                },
-                                label = { Text("Все города") },
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-                        items(viewModel.cities) { city ->
-                            FilterChip(
-                                selected = viewModel.selectedCity?.id == city.id,
-                                onClick = {
-                                    viewModel.selectedCity = city
-                                    viewModel.fetchListings()
-                                },
-                                label = { Text(city.name) },
-                                shape = RoundedCornerShape(12.dp)
-                            )
+
+                        // Right: City Dropdown
+                        Column(modifier = Modifier.weight(1f)) {
+                            FilterSectionTitle("Город или регион")
+                            Spacer(Modifier.height(8.dp))
+                            Box(modifier = Modifier.fillMaxWidth()) {
+                                Surface(
+                                    onClick = { cityDropdownExpanded = true },
+                                    modifier = Modifier.fillMaxWidth().height(44.dp),
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = Color(0xFFD6CDE2)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.padding(horizontal = 12.dp)
+                                    ) {
+                                        Text(
+                                            text = viewModel.selectedCity?.name ?: "Все города",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF1D1B20),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                DropdownMenu(
+                                    expanded = cityDropdownExpanded,
+                                    onDismissRequest = { cityDropdownExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                "Все города",
+                                                fontWeight = if (viewModel.selectedCity == null) FontWeight.Bold else FontWeight.Normal
+                                            )
+                                        },
+                                        onClick = {
+                                            viewModel.selectedCity = null
+                                            cityDropdownExpanded = false
+                                            viewModel.fetchListings()
+                                        }
+                                    )
+                                    viewModel.cities.forEach { city ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    city.name,
+                                                    fontWeight = if (viewModel.selectedCity?.id == city.id) FontWeight.Bold else FontWeight.Normal
+                                                )
+                                            },
+                                            onClick = {
+                                                viewModel.selectedCity = city
+                                                cityDropdownExpanded = false
+                                                viewModel.fetchListings()
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(16.dp))
