@@ -28,7 +28,10 @@ import com.example.sandstream.ui.theme.SandStreamTheme
 @Composable
 fun RegistrationScreen(
     onBack: () -> Unit,
-    onSubmit: (firstName: String, lastName: String, email: String, password: String) -> Unit
+    onSubmit: (firstName: String, lastName: String, email: String, password: String) -> Unit,
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    successMessage: String? = null
 ) {
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -173,6 +176,13 @@ fun RegistrationScreen(
                         supportingText = if (passwordConfirm.isNotEmpty() && !passwordsMatch) "Пароли не совпадают" else null
                     )
 
+                    errorMessage?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    successMessage?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                    }
+
                     Button(
                         onClick = {
                             onSubmit(
@@ -183,15 +193,19 @@ fun RegistrationScreen(
                             )
                         },
                         modifier = Modifier.fillMaxWidth().height(52.dp),
-                        enabled = isFormValid,
+                        enabled = isFormValid && !isLoading,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFE97828),
                             contentColor = Color.White
                         )
                     ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = Color.White)
+                            Spacer(Modifier.width(10.dp))
+                        }
                         Text(
-                            "Создать аккаунт",
+                            if (isLoading) "Создание аккаунта..." else "Создать аккаунт",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )

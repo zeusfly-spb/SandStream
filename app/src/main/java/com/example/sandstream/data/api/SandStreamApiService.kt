@@ -4,6 +4,9 @@ import com.example.sandstream.data.model.*
 import retrofit2.http.*
 
 interface SandStreamApiService {
+    @POST("api/accounts/register/")
+    suspend fun register(@Body request: RegistrationRequest): AuthResponse
+
     @GET("api/catalog/listings/")
     suspend fun getListings(
         @Query("material_type") materialTypeId: Int? = null,

@@ -12,7 +12,8 @@ object RetrofitClient {
     var BASE_URL: String = "http://127.0.0.1:8000/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // BASIC logs method, URL and status only; request bodies may contain passwords.
+        level = HttpLoggingInterceptor.Level.BASIC
     }
 
     private val okHttpClient = OkHttpClient.Builder()
