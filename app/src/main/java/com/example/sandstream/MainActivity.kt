@@ -1,6 +1,7 @@
 package com.example.sandstream
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -163,7 +164,16 @@ class MainActivity : ComponentActivity() {
                             ProfileScreen(
                                 viewModel = profileViewModel,
                                 onBack = { navController.popBackStack() },
-                                onCreateClick = { navController.navigate("create") }
+                                onCreateClick = { navController.navigate("create") },
+                                onRegistrationClick = { navController.navigate("register") }
+                            )
+                        }
+                        composable("register") {
+                            RegistrationScreen(
+                                onBack = { navController.popBackStack() },
+                                onSubmit = { _, _, _, _ ->
+                                    Toast.makeText(this@MainActivity, "\u0424\u043e\u0440\u043c\u0430 \u0433\u043e\u0442\u043e\u0432\u0430. \u041f\u043e\u0434\u043a\u043b\u044e\u0447\u0435\u043d\u0438\u0435 API \u2014 \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0438\u0439 \u044d\u0442\u0430\u043f.", Toast.LENGTH_SHORT).show()
+                                }
                             )
                         }
                     }

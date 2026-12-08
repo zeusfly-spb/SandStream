@@ -30,7 +30,7 @@ import com.example.sandstream.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick: () -> Unit) {
+fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick: () -> Unit, onRegistrationClick: () -> Unit) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -146,7 +146,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                             )
                         }
                         TextButton(
-                            onClick = { /* Registration action */ },
+                            onClick = onRegistrationClick,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
                             Text(
@@ -288,6 +288,6 @@ private fun ProfileDataRow(label: String, value: String) {
 @Composable
 fun ProfileScreenPreview() {
     SandStreamTheme {
-        ProfileScreen(viewModel = ProfileViewModel(), onBack = {}, onCreateClick = {})
+        ProfileScreen(viewModel = ProfileViewModel(), onBack = {}, onCreateClick = {}, onRegistrationClick = {})
     }
 }
