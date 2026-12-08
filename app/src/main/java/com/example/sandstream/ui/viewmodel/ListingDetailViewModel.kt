@@ -7,7 +7,7 @@ import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.repository.SandStreamRepository
 import kotlinx.coroutines.launch
 
-class ListingDetailViewModel(private val listingId: String) : ViewModel() {
+class ListingDetailViewModel(private val listingId: String = "") : ViewModel() {
     private val repository = SandStreamRepository()
 
     var listing by mutableStateOf<Listing?>(null)

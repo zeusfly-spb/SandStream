@@ -17,12 +17,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.sandstream.data.model.City
+import com.example.sandstream.data.model.Listing
+import com.example.sandstream.data.model.MaterialType
+import com.example.sandstream.ui.theme.SandStreamTheme
 import com.example.sandstream.ui.viewmodel.ListingDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
     val listing = viewModel.listing
+    when {
+        viewModel.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
+        }
+        listing == null -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Outlined.Inventory2, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                Text("Объявление не найдено", style = MaterialTheme.typography.titleLarge)
+            }
+        }
+        else -> ListingDetailContent(listing = listing, onBack = onBack)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
+    val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
+    val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
+    val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -37,86 +64,69 @@ fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
             )
         }
     ) { innerPadding ->
-        when {
-            viewModel.isLoading -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
-            }
-            listing == null -> Box(Modifier.fillMaxSize().padding(innerPadding).padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Box(
+                modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 20.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center
+            ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Outlined.Inventory2, null, Modifier.size(42.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Объявление не найдено", style = MaterialTheme.typography.titleLarge)
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)) {
+                        Icon(Icons.Outlined.Inventory2, null, Modifier.padding(22.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(materialName.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            else -> {
-                val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
-                val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
-                val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 20.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(22.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)) {
-                                Icon(Icons.Outlined.Inventory2, null, Modifier.padding(22.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            Text(materialName.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        }
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Text(materialName.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text(listing.title, style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.height(12.dp))
+                Text(priceText, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "ед.") } ?: "Количество не указано",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            DetailSection("Характеристики") {
+                DetailRow("Материал", materialName)
+                DetailRow("Количество", listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "") } ?: "Не указано")
+                DetailRow("Цена", listing.price?.let { it.toString() + " " + (listing.price_unit ?: "руб.") } ?: "Не указана")
+                DetailRow("Город", cityName)
+                DetailRow("Адрес", listing.address?.takeIf { it.isNotBlank() } ?: "Не указан")
+            }
+            DetailSection("Описание") {
+                Text(
+                    listing.description?.takeIf { it.isNotBlank() } ?: "Продавец не добавил описание.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            DetailSection("Продавец") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Icon(Icons.Outlined.Person, null, Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
                     }
-                    Column(Modifier.padding(horizontal = 20.dp)) {
-                        Text(materialName.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(5.dp))
-                        Text(listing.title, style = MaterialTheme.typography.headlineMedium)
-                        Spacer(Modifier.height(12.dp))
-                        Text(priceText, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "ед.") } ?: "Количество не указано",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(listing.contact_name ?: listing.seller?.first_name ?: "Продавец", style = MaterialTheme.typography.titleMedium)
+                        Text("Контактное лицо", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    DetailSection("Характеристики") {
-                        DetailRow("Материал", materialName)
-                        DetailRow("Количество", listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "") } ?: "Не указано")
-                        DetailRow("Цена", listing.price?.let { it.toString() + " " + (listing.price_unit ?: "руб.") } ?: "Не указана")
-                        DetailRow("Город", cityName)
-                        DetailRow("Адрес", listing.address?.takeIf { it.isNotBlank() } ?: "Не указан")
-                    }
-                    DetailSection("Описание") {
-                        Text(
-                            listing.description?.takeIf { it.isNotBlank() } ?: "Продавец не добавил описание.",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    DetailSection("Продавец") {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Icon(Icons.Outlined.Person, null, Modifier.padding(12.dp), tint = MaterialTheme.colorScheme.primary)
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(listing.contact_name ?: listing.seller?.first_name ?: "Продавец", style = MaterialTheme.typography.titleMedium)
-                                Text("Контактное лицо", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary)
-                            Spacer(Modifier.width(10.dp))
-                            Text(listing.contact_phone ?: listing.seller?.phone ?: "Телефон не указан", style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary)
+                    Spacer(Modifier.width(10.dp))
+                    Text(listing.contact_phone ?: listing.seller?.phone ?: "Телефон не указан", style = MaterialTheme.typography.bodyLarge)
                 }
             }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -142,5 +152,36 @@ private fun DetailRow(label: String, value: String) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(16.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ListingDetailScreenPreview() {
+    SandStreamTheme {
+        ListingDetailContent(
+            listing = Listing(
+                id = "1",
+                seller = null,
+                material_type = MaterialType(1, "Песок карьерный", "pesok-kariernyy", true),
+                city = City(1, "Санкт-Петербург", "Ленинградская область", 60.0, 30.0, true),
+                material_raw = null,
+                city_raw = null,
+                title = "Песок строительный с доставкой",
+                description = "Высокое качество, ГОСТ, быстрая отгрузка.",
+                price = 450.0,
+                price_unit = "руб./м³",
+                quantity = 150.0,
+                quantity_unit = "м³",
+                contact_name = "Иван",
+                contact_phone = "+79991234567",
+                address = "пр. Обуховской Обороны",
+                status = "active",
+                photos = emptyList(),
+                created_at = "2026-03-30",
+                published_at = "2026-03-30"
+            ),
+            onBack = {}
+        )
     }
 }

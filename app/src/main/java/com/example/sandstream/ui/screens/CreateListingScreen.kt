@@ -1,6 +1,7 @@
 package com.example.sandstream.ui.screens
 
 import android.widget.Toast
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.tooling.preview.Preview
+import com.example.sandstream.ui.theme.SandStreamTheme
 import com.example.sandstream.ui.viewmodel.CreateListingViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -228,4 +231,17 @@ private fun PremiumField(
             unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.65f)
         )
     )
+}
+
+@SuppressLint("ViewModelConstructorInComposable")
+@Preview(showBackground = true)
+@Composable
+fun CreateListingScreenPreview() {
+    SandStreamTheme {
+        CreateListingScreen(
+            viewModel = CreateListingViewModel(),
+            telegramId = 123456789L,
+            onBack = {}
+        )
+    }
 }

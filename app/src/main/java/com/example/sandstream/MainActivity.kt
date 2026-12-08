@@ -124,7 +124,8 @@ class MainActivity : ComponentActivity() {
                         composable("profile") {
                             ProfileScreen(
                                 viewModel = profileViewModel,
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                onCreateClick = { navController.navigate("create") }
                             )
                         }
                     }
