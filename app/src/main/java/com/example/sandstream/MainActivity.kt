@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .navigationBarsPadding()
-                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                    .padding(start = 8.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
                                 shape = RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 20.dp, bottomEnd = 20.dp),
                                 color = Color(0xFF17384D),
                                 tonalElevation = 2.dp
