@@ -39,6 +39,7 @@ fun CatalogScreen(
 ) {
     Scaffold(
         containerColor = Color(0xFFF3F5F6),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
                 modifier = Modifier
