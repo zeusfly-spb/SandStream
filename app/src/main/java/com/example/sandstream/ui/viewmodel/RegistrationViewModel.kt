@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sandstream.data.model.AuthUser
 import com.example.sandstream.data.repository.AuthRepository
 import com.example.sandstream.data.repository.TokenStorage
 import kotlinx.coroutines.launch
@@ -17,20 +18,23 @@ class RegistrationViewModel(application: Application) : AndroidViewModel(applica
         private set
     var errorMessage by mutableStateOf<String?>(null)
         private set
-    var successMessage by mutableStateOf<String?>(null)
-        private set
 
-    fun register(firstName: String, lastName: String, email: String, password: String) {
+    fun register(
+        firstName: String,
+        lastName: String,
+        email: String,
+        password: String,
+        onSuccess: (AuthUser) -> Unit
+    ) {
         if (isLoading) return
 
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            successMessage = null
 
             val result = repository.register(firstName, lastName, email, password)
-            result.onSuccess {
-                successMessage = "Аккаунт успешно создан. Токен доступа сохранён."
+            result.onSuccess { response ->
+                onSuccess(response.user)
             }.onFailure { error ->
                 errorMessage = repository.getErrorMessage(error)
             }
@@ -41,6 +45,5 @@ class RegistrationViewModel(application: Application) : AndroidViewModel(applica
 
     fun clearMessages() {
         errorMessage = null
-        successMessage = null
     }
 }

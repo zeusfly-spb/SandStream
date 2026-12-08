@@ -66,7 +66,11 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (viewModel.currentUser == null) {
+            if (!viewModel.isSessionChecked) {
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
+            } else if (viewModel.currentUser == null) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
@@ -124,7 +128,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().height(50.dp),
-                            enabled = !viewModel.isLoading && viewModel.emailInput.isNotBlank(),
+                            enabled = !viewModel.isLoading && viewModel.emailInput.isNotBlank() && viewModel.passwordInput.isNotBlank(),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFE97828),
@@ -144,6 +148,9 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                        viewModel.errorMessage?.let { message ->
+                            Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                         }
                         TextButton(
                             onClick = onRegistrationClick,
@@ -198,15 +205,15 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                 viewModel.currentUser?.let { user ->
                     ProfileSection(title = "Данные пользователя", icon = { Icon(Icons.Outlined.Person, null) }) {
                         Text(
-                            user.first_name?.takeIf { it.isNotBlank() } ?: "Пользователь Sand Stream",
+                            listOf(user.first_name, user.last_name).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "Пользователь Sand Stream" },
                             style = MaterialTheme.typography.titleLarge
                         )
-                        ProfileDataRow("Email / Логин", viewModel.emailInput.ifBlank { "user@example.com" })
-                        ProfileDataRow("Роль", user.role ?: "Пользователь")
+                        ProfileDataRow("Email", user.email)
+                        ProfileDataRow("Роль", if (user.is_staff) "Сотрудник" else "Пользователь")
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(9.dp))
-                            Text(user.phone?.takeIf { it.isNotBlank() } ?: "Телефон не указан", style = MaterialTheme.typography.bodyMedium)
+                            Text(user.phone.takeIf { it.isNotBlank() } ?: "Телефон не указан", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
 
@@ -288,6 +295,6 @@ private fun ProfileDataRow(label: String, value: String) {
 @Composable
 fun ProfileScreenPreview() {
     SandStreamTheme {
-        ProfileScreen(viewModel = ProfileViewModel(), onBack = {}, onCreateClick = {}, onRegistrationClick = {})
+        ProfileScreen(viewModel = ProfileViewModel(android.app.Application()), onBack = {}, onCreateClick = {}, onRegistrationClick = {})
     }
 }

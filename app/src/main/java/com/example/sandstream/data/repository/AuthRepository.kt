@@ -2,6 +2,9 @@ package com.example.sandstream.data.repository
 
 import com.example.sandstream.data.api.RetrofitClient
 import com.example.sandstream.data.model.AuthResponse
+import com.example.sandstream.data.model.AuthUser
+import com.example.sandstream.data.model.CurrentUserResponse
+import com.example.sandstream.data.model.LoginRequest
 import com.example.sandstream.data.model.RegistrationRequest
 import retrofit2.HttpException
 import java.io.IOException
@@ -17,24 +20,51 @@ class AuthRepository(
         lastName: String,
         email: String,
         password: String
-    ): Result<AuthResponse> {
-        return try {
-            val response = api.register(
-                RegistrationRequest(
-                    email = email.trim(),
-                    password = password,
-                    first_name = firstName.trim(),
-                    last_name = lastName.trim()
-                )
+    ): Result<AuthResponse> = runCatching {
+        val response = api.register(
+            RegistrationRequest(
+                email = email.trim(),
+                password = password,
+                first_name = firstName.trim(),
+                last_name = lastName.trim()
             )
-            tokenStorage.saveToken(response.token)
-            Result.success(response)
-        } catch (exception: Exception) {
-            Result.failure(exception)
+        )
+        tokenStorage.saveToken(response.token)
+        response
+    }
+
+    suspend fun login(email: String, password: String): Result<AuthResponse> = runCatching {
+        val response = api.login(LoginRequest(email.trim(), password))
+        tokenStorage.saveToken(response.token)
+        response
+    }
+
+    suspend fun hasStoredToken(): Boolean = !tokenStorage.getToken().isNullOrBlank()
+
+    suspend fun getCurrentUser(): Result<AuthUser> = runCatching {
+        val token = tokenStorage.getToken()
+            ?: throw IllegalStateException("Токен авторизации отсутствует.")
+        api.getCurrentUser("Token $token").user
+    }
+
+    suspend fun logout() {
+        val token = tokenStorage.getToken()
+        try {
+            if (!token.isNullOrBlank()) {
+                api.logout("Token $token")
+            }
+        } catch (_: Exception) {
+            // Local logout must still complete if the server is temporarily unavailable.
+        } finally {
+            tokenStorage.clearToken()
         }
     }
 
-    suspend fun getErrorMessage(exception: Throwable): String {
+    suspend fun clearLocalSession() {
+        tokenStorage.clearToken()
+    }
+
+    fun getErrorMessage(exception: Throwable): String {
         if (exception is HttpException) {
             val body = exception.response()?.errorBody()?.string()
             if (!body.isNullOrBlank()) {
@@ -47,17 +77,17 @@ class AuthRepository(
                             is String -> value
                             else -> null
                         }
-                    }.firstOrNull { it.isNotBlank() } ?: "Не удалось создать аккаунт."
+                    }.firstOrNull { it.isNotBlank() } ?: "Не удалось выполнить запрос."
                 } catch (_: Exception) {
-                    "Не удалось создать аккаунт. Код ошибки: ${exception.code()}."
+                    "Ошибка сервера: ${exception.code()}."
                 }
             }
-            return "Не удалось создать аккаунт. Код ошибки: ${exception.code()}."
+            return "Ошибка сервера: ${exception.code()}."
         }
 
         return when (exception) {
             is IOException -> "Не удалось связаться с сервером. Проверьте подключение."
-            else -> "Произошла ошибка. Попробуйте ещё раз."
+            else -> exception.message ?: "Произошла ошибка. Попробуйте ещё раз."
         }
     }
 }

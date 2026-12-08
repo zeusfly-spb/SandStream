@@ -7,6 +7,11 @@ data class RegistrationRequest(
     val last_name: String
 )
 
+data class LoginRequest(
+    val email: String,
+    val password: String
+)
+
 data class AuthUser(
     val id: Int,
     val email: String,
@@ -19,5 +24,9 @@ data class AuthUser(
 
 data class AuthResponse(
     val token: String,
+    val user: AuthUser
+)
+
+data class CurrentUserResponse(
     val user: AuthUser
 )

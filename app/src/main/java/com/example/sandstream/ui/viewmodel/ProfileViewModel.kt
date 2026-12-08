@@ -1,53 +1,100 @@
 package com.example.sandstream.ui.viewmodel
 
-import androidx.compose.runtime.*
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.sandstream.data.model.AuthUser
 import com.example.sandstream.data.model.Subscription
-import com.example.sandstream.data.model.TelegramUser
-import com.example.sandstream.data.repository.SandStreamRepository
+import com.example.sandstream.data.repository.AuthRepository
+import com.example.sandstream.data.repository.TokenStorage
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
 
-class ProfileViewModel : ViewModel() {
-    private val repository = SandStreamRepository()
+class ProfileViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = AuthRepository(TokenStorage(application))
 
     var emailInput by mutableStateOf("")
     var passwordInput by mutableStateOf("")
 
+    // Legacy placeholder used by the listing flow until it is migrated to authenticated ownership.
     val telegramIdInput: String
         get() = emailInput.ifBlank { "123456789" }
 
-    var currentUser by mutableStateOf<TelegramUser?>(null)
+    var currentUser by mutableStateOf<AuthUser?>(null)
         private set
-    var subscriptions by mutableStateOf<List<Subscription>>(emptyList())
-        private set
+    val subscriptions: List<Subscription> = emptyList()
     var isLoading by mutableStateOf(false)
         private set
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+    var isSessionChecked by mutableStateOf(false)
+        private set
 
-    fun login(email: String, pass: String) {
+    init {
+        restoreSession()
+    }
+
+    private fun restoreSession() {
+        viewModelScope.launch {
+            if (!repository.hasStoredToken()) {
+                isSessionChecked = true
+                return@launch
+            }
+
+            val result = repository.getCurrentUser()
+            if (result.isSuccess) {
+                val user = result.getOrThrow()
+                currentUser = user
+                emailInput = user.email
+            } else {
+                currentUser = null
+                val error = result.exceptionOrNull()
+                if (error is HttpException && error.code() in listOf(401, 403)) {
+                    repository.clearLocalSession()
+                }
+                errorMessage = error?.let { repository.getErrorMessage(it) }
+            }
+            isSessionChecked = true
+        }
+    }
+
+    fun setAuthenticated(user: AuthUser) {
+        currentUser = user
+        emailInput = user.email
+        passwordInput = ""
+        errorMessage = null
+    }
+
+    fun login(email: String, password: String) {
+        if (isLoading) return
         viewModelScope.launch {
             isLoading = true
-            val mockTelegramId = Math.abs(email.hashCode()).toLong()
-            currentUser = repository.getUserByTelegramId(mockTelegramId)
-            if (currentUser == null) {
-                currentUser = repository.registerUser(
-                    mapOf(
-                        "telegram_id" to mockTelegramId,
-                        "first_name" to email.substringBefore("@"),
-                        "phone" to email,
-                        "role" to "user"
-                    )
-                )
+            errorMessage = null
+            val result = repository.login(email, password)
+            result.onSuccess { response ->
+                setAuthenticated(response.user)
+            }.onFailure { error ->
+                errorMessage = repository.getErrorMessage(error)
             }
-            subscriptions = repository.getSubscriptions(mockTelegramId)
             isLoading = false
         }
     }
 
     fun logout() {
-        currentUser = null
-        subscriptions = emptyList()
-        emailInput = ""
-        passwordInput = ""
+        viewModelScope.launch {
+            isLoading = true
+            try {
+                repository.logout()
+            } finally {
+                currentUser = null
+                emailInput = ""
+                passwordInput = ""
+                errorMessage = null
+                isLoading = false
+            }
+        }
     }
 }

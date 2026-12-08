@@ -30,8 +30,7 @@ fun RegistrationScreen(
     onBack: () -> Unit,
     onSubmit: (firstName: String, lastName: String, email: String, password: String) -> Unit,
     isLoading: Boolean = false,
-    errorMessage: String? = null,
-    successMessage: String? = null
+    errorMessage: String? = null
 ) {
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -179,10 +178,6 @@ fun RegistrationScreen(
                     errorMessage?.let { message ->
                         Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                     }
-                    successMessage?.let { message ->
-                        Text(message, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                    }
-
                     Button(
                         onClick = {
                             onSubmit(

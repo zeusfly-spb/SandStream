@@ -7,6 +7,15 @@ interface SandStreamApiService {
     @POST("api/accounts/register/")
     suspend fun register(@Body request: RegistrationRequest): AuthResponse
 
+    @POST("api/accounts/login/")
+    suspend fun login(@Body request: LoginRequest): AuthResponse
+
+    @GET("api/accounts/me/")
+    suspend fun getCurrentUser(@Header("Authorization") authorization: String): CurrentUserResponse
+
+    @POST("api/accounts/logout/")
+    suspend fun logout(@Header("Authorization") authorization: String)
+
     @GET("api/catalog/listings/")
     suspend fun getListings(
         @Query("material_type") materialTypeId: Int? = null,

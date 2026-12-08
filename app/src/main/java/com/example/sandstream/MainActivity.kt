@@ -176,11 +176,15 @@ class MainActivity : ComponentActivity() {
                                     navController.popBackStack()
                                 },
                                 onSubmit = { firstName, lastName, email, password ->
-                                    registrationViewModel.register(firstName, lastName, email, password)
+                                    registrationViewModel.register(firstName, lastName, email, password) { user ->
+                                        profileViewModel.setAuthenticated(user)
+                                        navController.navigate("profile") {
+                                            popUpTo("register") { inclusive = true }
+                                        }
+                                    }
                                 },
                                 isLoading = registrationViewModel.isLoading,
-                                errorMessage = registrationViewModel.errorMessage,
-                                successMessage = registrationViewModel.successMessage
+                                errorMessage = registrationViewModel.errorMessage
                             )
                         }
                     }
