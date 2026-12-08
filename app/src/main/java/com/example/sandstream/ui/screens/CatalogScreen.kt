@@ -17,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +38,7 @@ fun CatalogScreen(
     onCreateClick: () -> Unit
 ) {
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color(0xFFF3F5F6),
         topBar = {
             Surface(
                 modifier = Modifier
@@ -50,14 +51,14 @@ fun CatalogScreen(
                     bottomStart = 0.dp,
                     bottomEnd = 0.dp
                 ),
-                color = MaterialTheme.colorScheme.surfaceVariant,
+                color = Color(0xFF17384D),
                 tonalElevation = 2.dp
             ) {
                 Text(
                     "Каталог",
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
                     style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = Color(0xFFFFFFFF)
                 )
             }
         }
@@ -241,13 +242,13 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
+                modifier = Modifier.fillMaxWidth().background(Color(0xFFE8EEF1))
                     .padding(horizontal = 16.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

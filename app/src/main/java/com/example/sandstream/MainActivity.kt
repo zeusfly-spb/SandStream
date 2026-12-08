@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,7 +53,7 @@ class MainActivity : ComponentActivity() {
                                     bottomStart = 20.dp,
                                     bottomEnd = 20.dp
                                 ),
-                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                color = Color(0xFF17384D),
                                 tonalElevation = 2.dp
                             ) {
                                 Row(
@@ -68,7 +69,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 20.dp, topEnd = 0.dp, bottomEnd = 0.dp),
-                                        color = if (currentRoute == "catalog") MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+                                        color = if (currentRoute == "catalog") Color(0xFFE97828) else Color(0xFF29475B)
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -79,13 +80,13 @@ class MainActivity : ComponentActivity() {
                                                 Icons.Default.Home,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp),
-                                                tint = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Каталог",
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = if (currentRoute == "catalog") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1),
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
@@ -98,7 +99,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         },
                                         shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 0.dp, bottomEnd = 20.dp),
-                                        color = if (currentRoute == "profile") MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent
+                                        color = if (currentRoute == "profile") Color(0xFFE97828) else Color(0xFF29475B)
                                     ) {
                                         Row(
                                             modifier = Modifier.fillMaxSize(),
@@ -109,13 +110,13 @@ class MainActivity : ComponentActivity() {
                                                 Icons.Default.Person,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(18.dp),
-                                                tint = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                tint = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                             Text(
                                                 "Профиль",
                                                 style = MaterialTheme.typography.titleMedium,
-                                                color = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = if (currentRoute == "profile") MaterialTheme.colorScheme.onPrimary else Color(0xFFE7EDF1),
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         }
