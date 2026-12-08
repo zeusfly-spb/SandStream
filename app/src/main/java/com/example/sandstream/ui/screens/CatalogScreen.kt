@@ -39,7 +39,7 @@ fun CatalogScreen(
     var cityDropdownExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = Color(0xFFF3F5F6),
+        containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Surface(
@@ -328,18 +328,18 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
 
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFFFF)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(0.75.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.8f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().background(Color(0xFFE8EEF1))
-                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) {
+                Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                     Icon(
                         Icons.Outlined.Inventory2,
                         contentDescription = null,
@@ -364,14 +364,14 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
                     )
                 }
             }
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
                 Text(
                     priceText,
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.secondary,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(9.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -427,11 +427,11 @@ fun ListingCardPreview() {
 private fun InfoPill(icon: @Composable () -> Unit, text: String) {
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(9.dp),
-        modifier = Modifier.heightIn(min = 32.dp)
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.heightIn(min = 30.dp)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
