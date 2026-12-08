@@ -50,14 +50,15 @@ fun CatalogScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .height(56.dp)
+                        .height(48.dp)
                         .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Text(
                         "Каталог",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color(0xFFFFFFFF)
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                        color = Color(0xFFFFFFFF),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }

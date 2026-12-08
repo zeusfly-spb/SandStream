@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                                 tonalElevation = 2.dp
                             ) {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp),
                                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     Surface(

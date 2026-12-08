@@ -40,14 +40,15 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
-                        .height(56.dp)
+                        .height(48.dp)
                         .padding(horizontal = 20.dp),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Text(
                         "Профиль",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                        color = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
