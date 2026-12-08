@@ -45,7 +45,7 @@ fun CatalogScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 8.dp)
                     .padding(top = 8.dp),
                 shape = RoundedCornerShape(
                     topStart = 20.dp,
