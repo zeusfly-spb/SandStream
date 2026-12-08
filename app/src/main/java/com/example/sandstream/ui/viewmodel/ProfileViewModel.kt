@@ -11,7 +11,12 @@ import kotlinx.coroutines.launch
 class ProfileViewModel : ViewModel() {
     private val repository = SandStreamRepository()
 
-    var telegramIdInput by mutableStateOf("123456789")
+    var emailInput by mutableStateOf("")
+    var passwordInput by mutableStateOf("")
+
+    val telegramIdInput: String
+        get() = emailInput.ifBlank { "123456789" }
+
     var currentUser by mutableStateOf<TelegramUser?>(null)
         private set
     var subscriptions by mutableStateOf<List<Subscription>>(emptyList())
@@ -19,22 +24,30 @@ class ProfileViewModel : ViewModel() {
     var isLoading by mutableStateOf(false)
         private set
 
-    fun loadUserAndSubscriptions(telegramId: Long) {
+    fun login(email: String, pass: String) {
         viewModelScope.launch {
             isLoading = true
-            currentUser = repository.getUserByTelegramId(telegramId)
+            val mockTelegramId = Math.abs(email.hashCode()).toLong()
+            currentUser = repository.getUserByTelegramId(mockTelegramId)
             if (currentUser == null) {
-                // Register or create basic user entry if not exists
                 currentUser = repository.registerUser(
                     mapOf(
-                        "telegram_id" to telegramId,
-                        "first_name" to "User $telegramId",
+                        "telegram_id" to mockTelegramId,
+                        "first_name" to email.substringBefore("@"),
+                        "phone" to email,
                         "role" to "user"
                     )
                 )
             }
-            subscriptions = repository.getSubscriptions(telegramId)
+            subscriptions = repository.getSubscriptions(mockTelegramId)
             isLoading = false
         }
+    }
+
+    fun logout() {
+        currentUser = null
+        subscriptions = emptyList()
+        emailInput = ""
+        passwordInput = ""
     }
 }

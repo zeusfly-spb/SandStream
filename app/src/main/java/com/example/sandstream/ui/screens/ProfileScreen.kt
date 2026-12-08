@@ -7,17 +7,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
@@ -33,7 +37,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
         topBar = {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = androidx.compose.ui.graphics.Color(0xFF17384D),
+                color = Color(0xFF17384D),
                 tonalElevation = 2.dp
             ) {
                 Box(
@@ -47,7 +51,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                     Text(
                         "Профиль",
                         style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
-                        color = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
+                        color = Color(0xFFFFFFFF),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -55,128 +59,191 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
         }
     ) { innerPadding ->
         Column(
-            modifier = Modifier.fillMaxSize().padding(innerPadding)
-                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.13f)) {
-                        Icon(Icons.Outlined.Person, null, Modifier.padding(15.dp).size(30.dp), tint = MaterialTheme.colorScheme.onPrimary)
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text("Sand Stream", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
-                        Text("Ваш профиль и настройки", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f))
-                    }
-                }
-            }
-
-            Button(
-                onClick = onCreateClick,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                )
-            ) {
-                Icon(Icons.Outlined.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Добавить объявление", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            }
-
-            ProfileSection(title = "Доступ к аккаунту", icon = { Icon(Icons.Outlined.Shield, null) }) {
-                Text(
-                    "Введите Telegram ID для загрузки профиля.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(
+            if (viewModel.currentUser == null) {
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
                 ) {
-                    OutlinedTextField(
-                        value = viewModel.telegramIdInput,
-                        onValueChange = { viewModel.telegramIdInput = it },
-                        label = { Text("Telegram ID") },
-                        modifier = Modifier.weight(1f),
-                        singleLine = true,
-                        shape = RoundedCornerShape(13.dp)
-                    )
-                    Button(
-                        onClick = {
-                            viewModel.telegramIdInput.toLongOrNull()?.let { id ->
-                                viewModel.loadUserAndSubscriptions(id)
-                            }
-                        },
-                        shape = RoundedCornerShape(13.dp),
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 15.dp)
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text("Войти")
-                    }
-                }
-            }
-
-            if (viewModel.isLoading) {
-                Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.secondary)
-                }
-            }
-
-            viewModel.currentUser?.let { user ->
-                ProfileSection(title = "Данные пользователя", icon = { Icon(Icons.Outlined.Person, null) }) {
-                    Text(
-                        user.first_name?.takeIf { it.isNotBlank() } ?: "Пользователь Sand Stream",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    ProfileDataRow("Telegram ID", user.telegram_id.toString())
-                    ProfileDataRow("Роль", user.role ?: "Пользователь")
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(9.dp))
-                        Text(user.phone?.takeIf { it.isNotBlank() } ?: "Телефон не указан", style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-
-                ProfileSection(title = "Подписки и уведомления", icon = { Icon(Icons.Outlined.Notifications, null) }) {
-                    if (viewModel.subscriptions.isEmpty()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFF17384D).copy(alpha = 0.1f)
+                        ) {
+                            Icon(
+                                Icons.Outlined.Person,
+                                contentDescription = null,
+                                modifier = Modifier.padding(20.dp).size(40.dp),
+                                tint = Color(0xFF17384D)
+                            )
+                        }
                         Text(
-                            "У вас пока нет активных подписок. Управление подписками доступно через Telegram-бота @sand_stream_bot.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "Авторизация",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
-                    } else {
-                        viewModel.subscriptions.forEach { sub ->
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(13.dp),
-                                color = MaterialTheme.colorScheme.surfaceVariant
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(13.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                        Spacer(Modifier.height(4.dp))
+                        OutlinedTextField(
+                            value = viewModel.emailInput,
+                            onValueChange = { viewModel.emailInput = it },
+                            label = { Text("Имя пользователя / Email") },
+                            placeholder = { Text("user@example.com") },
+                            leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        OutlinedTextField(
+                            value = viewModel.passwordInput,
+                            onValueChange = { viewModel.passwordInput = it },
+                            label = { Text("Пароль") },
+                            placeholder = { Text("••••••••") },
+                            leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Button(
+                            onClick = {
+                                if (viewModel.emailInput.isNotBlank()) {
+                                    viewModel.login(viewModel.emailInput, viewModel.passwordInput)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            enabled = !viewModel.isLoading && viewModel.emailInput.isNotBlank(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFE97828),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            if (viewModel.isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.dp,
+                                    color = Color.White
+                                )
+                                Spacer(Modifier.width(10.dp))
+                            }
+                            Text(
+                                if (viewModel.isLoading) "Вход..." else "Войти",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        TextButton(
+                            onClick = { /* Registration action */ },
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text(
+                                "Регистрация",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            } else {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.primary,
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.13f)) {
+                            Icon(Icons.Outlined.Person, null, Modifier.padding(15.dp).size(30.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Sand Stream", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+                            Text("Личный кабинет", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.76f))
+                        }
+                        TextButton(
+                            onClick = { viewModel.logout() }
+                        ) {
+                            Text("Выйти", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = onCreateClick,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFE97828),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Добавить объявление", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+
+                viewModel.currentUser?.let { user ->
+                    ProfileSection(title = "Данные пользователя", icon = { Icon(Icons.Outlined.Person, null) }) {
+                        Text(
+                            user.first_name?.takeIf { it.isNotBlank() } ?: "Пользователь Sand Stream",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        ProfileDataRow("Email / Логин", viewModel.emailInput.ifBlank { "user@example.com" })
+                        ProfileDataRow("Роль", user.role ?: "Пользователь")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(9.dp))
+                            Text(user.phone?.takeIf { it.isNotBlank() } ?: "Телефон не указан", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+
+                    ProfileSection(title = "Подписки и уведомления", icon = { Icon(Icons.Outlined.Notifications, null) }) {
+                        if (viewModel.subscriptions.isEmpty()) {
+                            Text(
+                                "У вас пока нет активных подписок. Управление подписками доступно через Telegram-бота @sand_stream_bot.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            viewModel.subscriptions.forEach { sub ->
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(13.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
-                                    Icon(Icons.Outlined.Subscriptions, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(11.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(sub.material_type?.name ?: "Все материалы", style = MaterialTheme.typography.titleSmall)
-                                        Text(sub.city?.name ?: "Все города", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = if (sub.is_active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+                                    Row(
+                                        modifier = Modifier.padding(13.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            if (sub.is_active) "Активна" else "Пауза",
-                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                            style = MaterialTheme.typography.labelSmall
-                                        )
+                                        Icon(Icons.Outlined.Subscriptions, null, tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(11.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(sub.material_type?.name ?: "Все материалы", style = MaterialTheme.typography.titleSmall)
+                                            Text(sub.city?.name ?: "Все города", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (sub.is_active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
+                                        ) {
+                                            Text(
+                                                if (sub.is_active) "Активна" else "Пауза",
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
                                     }
                                 }
                             }
