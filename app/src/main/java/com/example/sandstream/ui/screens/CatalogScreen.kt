@@ -339,71 +339,80 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
         Column {
             Row(
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val previewPhoto = listing.photos.orEmpty().minByOrNull { it.position }
                 Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(9.dp),
+                    modifier = Modifier.size(108.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     if (previewPhoto != null) {
                         AsyncImage(
                             model = previewPhoto.image,
                             contentDescription = "Фотография объявления",
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)),
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
                             contentScale = ContentScale.Crop
                         )
                     } else {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 Icons.Outlined.NoPhotography,
                                 contentDescription = "Фотографий нет",
-                                modifier = Modifier.size(21.dp),
+                                modifier = Modifier.size(34.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                     }
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
+                Spacer(Modifier.width(14.dp))
+                Column(
+                    modifier = Modifier.weight(1f).heightIn(min = 108.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text(
                         materialName.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.8.sp
+                        letterSpacing = 0.8.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         listing.title,
                         style = MaterialTheme.typography.titleSmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        priceText,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 13.dp)) {
-                Text(
-                    priceText,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InfoPill(
+                    icon = { Icon(Icons.Outlined.Inventory2, null, Modifier.size(14.dp)) },
+                    text = listing.quantity?.let { "$it ${listing.quantity_unit ?: "ед."}" } ?: "Количество не указано"
                 )
-                Spacer(Modifier.height(9.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    InfoPill(
-                        icon = { Icon(Icons.Outlined.Inventory2, null, Modifier.size(14.dp)) },
-                        text = listing.quantity?.let { "$it ${listing.quantity_unit ?: "ед."}" } ?: "Количество не указано"
-                    )
-                    InfoPill(
-                        icon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(14.dp)) },
-                        text = cityName
-                    )
-                }
+                InfoPill(
+                    icon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(14.dp)) },
+                    text = cityName
+                )
             }
         }
     }
