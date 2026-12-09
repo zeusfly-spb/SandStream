@@ -11,6 +11,8 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -154,8 +156,8 @@ fun RegistrationScreen(
                         leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                         visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingContent = {
-                            TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Text(if (passwordVisible) "Скрыть" else "Показать")
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (passwordVisible) "Скрыть пароль" else "Показать пароль", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     )
@@ -167,8 +169,8 @@ fun RegistrationScreen(
                         leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                         visualTransformation = if (passwordConfirmVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingContent = {
-                            TextButton(onClick = { passwordConfirmVisible = !passwordConfirmVisible }) {
-                                Text(if (passwordConfirmVisible) "Скрыть" else "Показать")
+                            IconButton(onClick = { passwordConfirmVisible = !passwordConfirmVisible }) {
+                                Icon(imageVector = if (passwordConfirmVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, contentDescription = if (passwordConfirmVisible) "Скрыть пароль" else "Показать пароль", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
                         isError = passwordConfirm.isNotEmpty() && !passwordsMatch,
@@ -252,3 +254,4 @@ private fun RegistrationScreenPreview() {
         RegistrationScreen(onBack = {}, onSubmit = { _, _, _, _ -> })
     }
 }
+
