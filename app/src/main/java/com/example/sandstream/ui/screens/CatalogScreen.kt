@@ -12,9 +12,13 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -338,13 +342,29 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
                     .padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(shape = RoundedCornerShape(9.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(
-                        Icons.Outlined.Inventory2,
-                        contentDescription = null,
-                        modifier = Modifier.padding(8.dp).size(19.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                val previewPhoto = listing.photos.orEmpty().minByOrNull { it.position }
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(9.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    if (previewPhoto != null) {
+                        AsyncImage(
+                            model = previewPhoto.image,
+                            contentDescription = "Фотография объявления",
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(9.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.NoPhotography,
+                                contentDescription = "Фотографий нет",
+                                modifier = Modifier.size(21.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
