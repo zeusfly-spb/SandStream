@@ -155,7 +155,6 @@ class MainActivity : ComponentActivity() {
                             val createViewModel: CreateListingViewModel = viewModel()
                             CreateListingScreen(
                                 viewModel = createViewModel,
-                                telegramId = profileViewModel.telegramIdInput.toLongOrNull() ?: 123456789L,
                                 onBack = {
                                     catalogViewModel.fetchListings()
                                     navController.popBackStack()

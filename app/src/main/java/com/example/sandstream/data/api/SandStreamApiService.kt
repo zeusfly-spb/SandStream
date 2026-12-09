@@ -1,6 +1,8 @@
 package com.example.sandstream.data.api
 
 import com.example.sandstream.data.model.*
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
 import retrofit2.http.*
 
 interface SandStreamApiService {
@@ -26,8 +28,13 @@ interface SandStreamApiService {
     @GET("api/catalog/listings/{id}/")
     suspend fun getListingDetail(@Path("id") id: String): Listing
 
+    @Multipart
     @POST("api/catalog/listings/")
-    suspend fun createListing(@Body listing: Map<String, @JvmSuppressWildcards Any>): Listing
+    suspend fun createListing(
+        @Header("Authorization") authorization: String,
+        @PartMap data: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part photos: List<MultipartBody.Part>
+    ): Listing
 
     @GET("api/catalog/materials/")
     suspend fun getMaterialTypes(): List<MaterialType>

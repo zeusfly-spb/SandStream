@@ -19,10 +19,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     var emailInput by mutableStateOf("")
     var passwordInput by mutableStateOf("")
 
-    // Legacy placeholder used by the listing flow until it is migrated to authenticated ownership.
-    val telegramIdInput: String
-        get() = emailInput.ifBlank { "123456789" }
-
     var currentUser by mutableStateOf<AuthUser?>(null)
         private set
     val subscriptions: List<Subscription> = emptyList()

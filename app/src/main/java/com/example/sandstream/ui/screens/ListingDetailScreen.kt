@@ -2,6 +2,11 @@ package com.example.sandstream.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,17 +73,36 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 20.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(22.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)) {
-                        Icon(Icons.Outlined.Inventory2, null, Modifier.padding(22.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
+            val photos = listing.photos.orEmpty().sortedBy { it.position }
+            if (photos.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(photos) { photo ->
+                        AsyncImage(
+                            model = photo.image,
+                            contentDescription = "Фотография объявления",
+                            modifier = Modifier.width(310.dp).fillMaxHeight()
+                                .clip(RoundedCornerShape(22.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(materialName.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(220.dp).padding(horizontal = 20.dp)
+                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(22.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f)) {
+                            Icon(Icons.Outlined.Inventory2, null, Modifier.padding(22.dp).size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(materialName.uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
             }
             Column(Modifier.padding(horizontal = 20.dp)) {

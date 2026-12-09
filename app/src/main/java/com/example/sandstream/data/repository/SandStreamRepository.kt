@@ -1,6 +1,9 @@
 package com.example.sandstream.data.repository
 
 import com.example.sandstream.data.api.RetrofitClient
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.example.sandstream.data.model.*
 
 class SandStreamRepository {
@@ -22,12 +25,15 @@ class SandStreamRepository {
         }
     }
 
-    suspend fun createListing(data: Map<String, Any>): Listing? {
-        return try {
-            api.createListing(data)
-        } catch (e: Exception) {
-            null
+    suspend fun createListing(
+        data: Map<String, String>,
+        token: String,
+        photos: List<MultipartBody.Part>
+    ): Listing {
+        val formData = data.mapValues { (_, value) ->
+            value.toRequestBody("text/plain".toMediaType())
         }
+        return api.createListing("Token $token", formData, photos)
     }
 
     suspend fun getMaterialTypes(): List<MaterialType> {

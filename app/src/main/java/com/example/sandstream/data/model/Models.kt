@@ -29,7 +29,7 @@ data class City(
 )
 
 data class ListingPhoto(
-    val id: Int,
+    val id: String,
     val image: String,
     val position: Int
 )

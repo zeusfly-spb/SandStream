@@ -2,14 +2,24 @@ package com.example.sandstream.ui.screens
 
 import android.widget.Toast
 import android.annotation.SuppressLint
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Payments
@@ -18,7 +28,10 @@ import androidx.compose.material.icons.outlined.Sell
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -32,10 +45,18 @@ import com.example.sandstream.ui.viewmodel.CreateListingViewModel
 @Composable
 fun CreateListingScreen(
     viewModel: CreateListingViewModel,
-    telegramId: Long,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val selectedPhotos = remember { mutableStateListOf<Uri>() }
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            selectedPhotos.clear()
+            selectedPhotos.addAll(uris.take(5))
+        }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -62,12 +83,12 @@ fun CreateListingScreen(
                             Toast.makeText(context, "Введите заголовок", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        viewModel.submitListing(telegramId) { success ->
+                        viewModel.submitListing(selectedPhotos.toList()) { success, error ->
                             if (success) {
                                 Toast.makeText(context, "Объявление успешно опубликовано!", Toast.LENGTH_LONG).show()
                                 onBack()
                             } else {
-                                Toast.makeText(context, "Ошибка публикации", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, error ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
                             }
                         }
                     },
@@ -124,6 +145,74 @@ fun CreateListingScreen(
                     placeholder = "Состояние материала, условия отгрузки...",
                     minLines = 4
                 )
+            }
+
+            FormSection(title = "Фотографии", icon = { Icon(Icons.Outlined.AddPhotoAlternate, null) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Добавьте до 5 фотографий", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "JPEG, PNG или WebP · до 10 МБ каждая",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        "${selectedPhotos.size}/5",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (selectedPhotos.isNotEmpty()) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        items(selectedPhotos) { uri ->
+                            Box(
+                                modifier = Modifier.size(104.dp)
+                            ) {
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Выбранная фотография",
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                                IconButton(
+                                    onClick = { selectedPhotos.remove(uri) },
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Close,
+                                            contentDescription = "Удалить фотографию",
+                                            tint = MaterialTheme.colorScheme.error,
+                                            modifier = Modifier.padding(5.dp).size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                OutlinedButton(
+                    onClick = {
+                        photoPicker.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(13.dp)
+                ) {
+                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (selectedPhotos.isEmpty()) "Выбрать фотографии" else "Изменить фотографии")
+                }
             }
 
             FormSection(title = "Количество и стоимость", icon = { Icon(Icons.Outlined.Payments, null) }) {
@@ -239,8 +328,7 @@ private fun PremiumField(
 fun CreateListingScreenPreview() {
     SandStreamTheme {
         CreateListingScreen(
-            viewModel = CreateListingViewModel(),
-            telegramId = 123456789L,
+            viewModel = CreateListingViewModel(LocalContext.current.applicationContext as android.app.Application),
             onBack = {}
         )
     }
