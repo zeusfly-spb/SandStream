@@ -8,7 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocationOn
@@ -61,25 +61,25 @@ fun CatalogScreen(
                     ) {
                         // Left: Material Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Материал", style = MaterialTheme.typography.labelMedium, color = Color(0xFFE7EDF1))
+                            FilterSectionTitle("Материал")
                             Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { materialDropdownExpanded = true },
-                                    modifier = Modifier.fillMaxWidth().height(40.dp),
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = Color(0xFFFFFFFF)
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedMaterialType?.name ?: "Все материалы",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF1D1B20),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
@@ -94,21 +94,21 @@ fun CatalogScreen(
                                                         viewModel.selectedMaterialType = null
                                                         viewModel.fetchListings()
                                                     },
-                                                    modifier = Modifier.size(20.dp)
+                                                    modifier = Modifier.size(32.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.Close,
                                                         contentDescription = "Сбросить",
-                                                        tint = Color(0xFF1D1B20),
-                                                        modifier = Modifier.size(14.dp)
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(18.dp)
                                                     )
                                                 }
                                             }
                                             Icon(
-                                                imageVector = Icons.Default.ArrowDropDown,
+                                                imageVector = Icons.Outlined.KeyboardArrowDown,
                                                 contentDescription = null,
-                                                tint = Color(0xFF1D1B20),
-                                                modifier = Modifier.size(20.dp)
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(24.dp)
                                             )
                                         }
                                     }
@@ -151,25 +151,25 @@ fun CatalogScreen(
 
                         // Right: City Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Город или регион", style = MaterialTheme.typography.labelMedium, color = Color(0xFFE7EDF1))
+                            FilterSectionTitle("Город или регион")
                             Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { cityDropdownExpanded = true },
-                                    modifier = Modifier.fillMaxWidth().height(40.dp),
-                                    shape = RoundedCornerShape(20.dp),
-                                    color = Color(0xFFFFFFFF)
+                                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedCity?.name ?: "Все города",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF1D1B20),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.weight(1f)
@@ -184,21 +184,21 @@ fun CatalogScreen(
                                                         viewModel.selectedCity = null
                                                         viewModel.fetchListings()
                                                     },
-                                                    modifier = Modifier.size(20.dp)
+                                                    modifier = Modifier.size(32.dp)
                                                 ) {
                                                     Icon(
                                                         imageVector = Icons.Outlined.Close,
                                                         contentDescription = "Сбросить",
-                                                        tint = Color(0xFF1D1B20),
-                                                        modifier = Modifier.size(14.dp)
+                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                        modifier = Modifier.size(18.dp)
                                                     )
                                                 }
                                             }
                                             Icon(
-                                                imageVector = Icons.Default.ArrowDropDown,
+                                                imageVector = Icons.Outlined.KeyboardArrowDown,
                                                 contentDescription = null,
-                                                tint = Color(0xFF1D1B20),
-                                                modifier = Modifier.size(20.dp)
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(24.dp)
                                             )
                                         }
                                     }
@@ -290,7 +290,7 @@ fun CatalogScreen(
 
 @Composable
 private fun FilterSectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+    Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = Color(0xFFE7EDF1))
 }
 
 @Composable
