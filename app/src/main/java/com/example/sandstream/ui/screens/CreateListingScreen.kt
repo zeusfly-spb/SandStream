@@ -71,6 +71,7 @@ fun CreateListingScreen(
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var previewPhotos by remember { mutableStateOf<List<String>?>(null) }
     var previewInitialIndex by remember { mutableIntStateOf(0) }
+    var pendingPhotoDelete by remember { mutableStateOf<(() -> Unit)?>(null) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
     ) { uris ->
@@ -231,7 +232,10 @@ fun CreateListingScreen(
                                     },
                                     contentScale = ContentScale.Crop
                                 )
-                                IconButton(onClick = { viewModel.removeExistingPhoto(photo) }, modifier = Modifier.align(Alignment.TopEnd)) {
+                                IconButton(
+                                    onClick = { pendingPhotoDelete = { viewModel.removeExistingPhoto(photo) } },
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
                                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
                                         Icon(Icons.Outlined.Close, contentDescription = "Удалить фотографию", tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(5.dp).size(18.dp))
                                     }
@@ -254,7 +258,10 @@ fun CreateListingScreen(
                                     },
                                     contentScale = ContentScale.Crop
                                 )
-                                IconButton(onClick = { selectedPhotos.remove(uri) }, modifier = Modifier.align(Alignment.TopEnd)) {
+                                IconButton(
+                                    onClick = { pendingPhotoDelete = { selectedPhotos.remove(uri) } },
+                                    modifier = Modifier.align(Alignment.TopEnd)
+                                ) {
                                     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
                                         Icon(Icons.Outlined.Close, contentDescription = "Удалить новую фотографию", tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(5.dp).size(18.dp))
                                     }
@@ -281,7 +288,7 @@ fun CreateListingScreen(
                     ) {
                         Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
-                        Text("Из галереи", maxLines = 1)
+                        Text("Галерея", maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = {
@@ -383,6 +390,29 @@ fun CreateListingScreen(
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+
+    pendingPhotoDelete?.let { deleteAction ->
+        AlertDialog(
+            onDismissRequest = { pendingPhotoDelete = null },
+            title = { Text("Удалить фотографию?") },
+            text = { Text("Фотография будет удалена из объявления после сохранения изменений.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        deleteAction()
+                        pendingPhotoDelete = null
+                    }
+                ) {
+                    Text("Удалить", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingPhotoDelete = null }) {
+                    Text("Отмена")
+                }
+            }
+        )
     }
 
     previewPhotos?.let { photos ->
