@@ -28,12 +28,22 @@ interface SandStreamApiService {
     @GET("api/catalog/listings/{id}/")
     suspend fun getListingDetail(@Path("id") id: String): Listing
 
+    @GET("api/catalog/my-listings/")
+    suspend fun getMyListings(@Header("Authorization") authorization: String): List<Listing>
+
     @Multipart
     @POST("api/catalog/listings/")
     suspend fun createListing(
         @Header("Authorization") authorization: String,
         @PartMap data: Map<String, @JvmSuppressWildcards RequestBody>,
         @Part photos: List<MultipartBody.Part>
+    ): Listing
+
+    @PATCH("api/catalog/listings/{id}/")
+    suspend fun updateListing(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Body body: Map<String, @JvmSuppressWildcards Any?>
     ): Listing
 
     @DELETE("api/catalog/listings/{id}/")

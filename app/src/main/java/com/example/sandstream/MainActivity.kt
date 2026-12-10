@@ -143,20 +143,27 @@ class MainActivity : ComponentActivity() {
                         composable(
                             route = "detail/{listingId}",
                             arguments = listOf(navArgument("listingId") { type = NavType.StringType })
-                        ) { backStackEntry ->
-                            val listingId = backStackEntry.arguments?.getString("listingId") ?: ""
-                            val detailViewModel = remember(listingId) { ListingDetailViewModel(listingId) }
+                        ) {
+                            val detailViewModel: ListingDetailViewModel = viewModel()
                             ListingDetailScreen(
                                 viewModel = detailViewModel,
                                 onBack = { navController.popBackStack() }
                             )
                         }
-                        composable("create") {
+                        composable(
+                            route = "create?listingId={listingId}",
+                            arguments = listOf(navArgument("listingId") {
+                                type = NavType.StringType
+                                nullable = true
+                                defaultValue = null
+                            })
+                        ) {
                             val createViewModel: CreateListingViewModel = viewModel()
                             CreateListingScreen(
                                 viewModel = createViewModel,
                                 onBack = {
                                     catalogViewModel.fetchListings()
+                                    profileViewModel.refreshMyListings()
                                     navController.popBackStack()
                                 }
                             )
@@ -166,7 +173,9 @@ class MainActivity : ComponentActivity() {
                                 viewModel = profileViewModel,
                                 onBack = { navController.popBackStack() },
                                 onCreateClick = { navController.navigate("create") },
-                                onRegistrationClick = { navController.navigate("register") }
+                                onRegistrationClick = { navController.navigate("register") },
+                                onEditClick = { listingId -> navController.navigate("create?listingId=$listingId") },
+                                onListingDeleted = { catalogViewModel.fetchListings() }
                             )
                         }
                         composable("register") {

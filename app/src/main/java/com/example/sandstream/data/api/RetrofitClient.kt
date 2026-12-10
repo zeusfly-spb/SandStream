@@ -1,5 +1,7 @@
 package com.example.sandstream.data.api
 
+import com.example.sandstream.BuildConfig
+import com.google.gson.GsonBuilder
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -7,13 +9,12 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    // Default base URL for Django backend (10.0.2.2 for Android Emulator pointing to host localhost:8000)
-//    var BASE_URL: String = "http://10.0.2.2:8000/"
-    var BASE_URL: String = "http://127.0.0.1:8000/"
+    /** Per build type: see buildTypes in app/build.gradle.kts. */
+    val BASE_URL: String = BuildConfig.API_BASE_URL
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         // BASIC logs method, URL and status only; request bodies may contain passwords.
-        level = HttpLoggingInterceptor.Level.BASIC
+        level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
     }
 
     private val okHttpClient = OkHttpClient.Builder()
@@ -22,11 +23,14 @@ object RetrofitClient {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    // serializeNulls: PATCH bodies must be able to send explicit nulls (e.g. clear the price).
+    private val gson = GsonBuilder().serializeNulls().create()
+
     val apiService: SandStreamApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
             .create(SandStreamApiService::class.java)
     }

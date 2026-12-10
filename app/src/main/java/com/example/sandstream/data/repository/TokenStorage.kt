@@ -9,7 +9,13 @@ import kotlinx.coroutines.flow.first
 private val Context.authDataStore by preferencesDataStore(name = "sandstream_auth")
 
 class TokenStorage(context: Context) {
-    private val dataStore = context.applicationContext.authDataStore
+    private val dataStore by lazy {
+        try {
+            context.applicationContext.authDataStore
+        } catch (_: Throwable) {
+            context.authDataStore
+        }
+    }
 
     suspend fun saveToken(token: String) {
         dataStore.edit { preferences ->

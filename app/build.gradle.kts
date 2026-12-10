@@ -20,7 +20,16 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Local Django server, reachable on a real device through `adb reverse tcp:8000 tcp:8000`.
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000/\"")
+        }
         release {
+            // Set `sandstream.releaseApiUrl=https://your.domain/` in gradle.properties or ~/.gradle/gradle.properties.
+            val releaseApiUrl = providers.gradleProperty("sandstream.releaseApiUrl")
+                .orElse("https://api.sandstream.invalid/")
+                .get()
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -33,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

@@ -7,6 +7,7 @@ import com.example.sandstream.data.model.City
 import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.model.MaterialType
 import com.example.sandstream.data.repository.SandStreamRepository
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,28 +30,34 @@ class CatalogViewModel : ViewModel() {
     var isLoading by mutableStateOf(false)
         private set
 
+    private var listingsJob: Job? = null
+
     init {
         loadFiltersAndListings()
     }
 
     fun loadFiltersAndListings() {
+        // Справочники и объявления грузятся параллельно и не блокируют друг друга.
         viewModelScope.launch {
-            isLoading = true
             materialTypes = repository.getMaterialTypes()
             cities = repository.getCities()
-            fetchListings()
-            isLoading = false
         }
+        fetchListings()
     }
 
     fun fetchListings() {
-        viewModelScope.launch {
+        // Новый запрос отменяет предыдущий: устаревший ответ не затрёт свежий.
+        listingsJob?.cancel()
+        listingsJob = viewModelScope.launch {
             isLoading = true
-            listings = repository.getListings(
+            // При отмене выполнение прервётся на suspend-вызове, и isLoading
+            // останется за новым запросом.
+            val result = repository.getListings(
                 materialTypeId = selectedMaterialType?.id,
                 cityId = selectedCity?.id,
                 search = searchQuery.takeIf { it.isNotBlank() }
             )
+            listings = result
             isLoading = false
         }
     }

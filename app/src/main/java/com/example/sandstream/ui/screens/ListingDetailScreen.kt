@@ -36,6 +36,7 @@ import com.example.sandstream.data.model.City
 import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.model.MaterialType
 import com.example.sandstream.ui.theme.SandStreamTheme
+import com.example.sandstream.ui.util.formatAmount
 import com.example.sandstream.ui.viewmodel.ListingDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -142,15 +143,15 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
                 Text(priceText, style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(5.dp))
                 Text(
-                    listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "ед.") } ?: "Количество не указано",
+                    listing.quantity?.let { formatAmount(it) + " " + (listing.quantity_unit ?: "ед.") } ?: "Количество не указано",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             DetailSection("Характеристики") {
                 DetailRow("Материал", materialName)
-                DetailRow("Количество", listing.quantity?.let { it.toString() + " " + (listing.quantity_unit ?: "") } ?: "Не указано")
-                DetailRow("Цена", listing.price?.let { it.toString() + " " + (listing.price_unit ?: "руб.") } ?: "Не указана")
+                DetailRow("Количество", listing.quantity?.let { formatAmount(it) + " " + (listing.quantity_unit ?: "") }?.trim() ?: "Не указано")
+                DetailRow("Цена", listing.price?.let { formatAmount(it) + " " + (listing.price_unit ?: "руб.") } ?: "Не указана")
                 DetailRow("Город", cityName)
                 DetailRow("Адрес", listing.address?.takeIf { it.isNotBlank() } ?: "Не указан")
             }

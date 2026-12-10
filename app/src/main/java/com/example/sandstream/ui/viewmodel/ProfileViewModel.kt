@@ -11,9 +11,13 @@ import com.example.sandstream.data.repository.AuthRepository
 import com.example.sandstream.data.repository.SandStreamRepository
 import com.example.sandstream.data.repository.TokenStorage
 import kotlinx.coroutines.launch
+import retrofit2.HttpException
+
+private val AUTH_REJECTED_CODES = listOf(401, 403)
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
-    private val authRepository = AuthRepository(TokenStorage(application))
+    private val tokenStorage = TokenStorage(application)
+    private val authRepository = AuthRepository(tokenStorage)
     private val sandStreamRepository = SandStreamRepository()
 
     var emailInput by mutableStateOf("")
@@ -31,9 +35,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    val telegramIdInput: String
-        get() = emailInput.ifBlank { "123456789" }
-
     init {
         checkExistingSession()
     }
@@ -44,9 +45,15 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                 val result = authRepository.getCurrentUser()
                 result.onSuccess { user ->
                     currentUser = user
-                    fetchUserData(user.id.toLong())
-                }.onFailure {
-                    authRepository.clearLocalSession()
+                    refreshMyListings()
+                }.onFailure { error ->
+                    // Токен сбрасываем только если сервер его явно отверг.
+                    // При обрыве сети сессия должна пережить перезапуск приложения.
+                    if (error is HttpException && error.code() in AUTH_REJECTED_CODES) {
+                        authRepository.clearLocalSession()
+                    } else {
+                        errorMessage = authRepository.getErrorMessage(error)
+                    }
                 }
             }
             isSessionChecked = true
@@ -54,13 +61,15 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun login(email: String, pass: String) {
+        if (isLoading) return
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
             val result = authRepository.login(email, pass)
             result.onSuccess { response ->
+                passwordInput = ""
                 currentUser = response.user
-                fetchUserData(response.user.id.toLong())
+                refreshMyListings()
             }.onFailure { error ->
                 errorMessage = authRepository.getErrorMessage(error)
             }
@@ -70,26 +79,17 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     fun setAuthenticated(user: AuthUser) {
         currentUser = user
-        fetchUserData(user.id.toLong())
+        errorMessage = null
+        passwordInput = ""
+        refreshMyListings()
     }
 
-    private fun fetchUserData(userId: Long) {
+    /** Reloads the user's own listings from the server (GET api/catalog/my-listings/). */
+    fun refreshMyListings() {
+        if (currentUser == null) return
         viewModelScope.launch {
-            try {
-                subscriptions = sandStreamRepository.getSubscriptions(userId)
-            } catch (_: Exception) {
-                subscriptions = emptyList()
-            }
-            try {
-                val allListings = sandStreamRepository.getListings()
-                currentUser?.let { user ->
-                    myListings = allListings.filter { listing ->
-                        listing.seller?.id == user.id.toLong() || listing.seller?.telegram_id == user.id.toLong()
-                    }
-                }
-            } catch (_: Exception) {
-                myListings = emptyList()
-            }
+            val token = tokenStorage.getToken()?.takeIf { it.isNotBlank() } ?: return@launch
+            myListings = sandStreamRepository.getMyListings(token)
         }
     }
 
@@ -107,7 +107,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun deleteListing(listingId: String, onResult: (Boolean, String?) -> Unit) {
         viewModelScope.launch {
             try {
-                val token = TokenStorage(getApplication()).getToken()
+                val token = tokenStorage.getToken()
                 if (token.isNullOrBlank()) {
                     onResult(false, "Требуется авторизация")
                     return@launch

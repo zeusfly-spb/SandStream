@@ -30,6 +30,7 @@ import com.example.sandstream.data.model.City
 import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.model.MaterialType
 import com.example.sandstream.ui.theme.SandStreamTheme
+import com.example.sandstream.ui.util.formatAmount
 import com.example.sandstream.ui.viewmodel.CatalogViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,13 +61,11 @@ fun CatalogScreen(
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         // Left: Material Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            FilterSectionTitle("Материал")
-                            Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { materialDropdownExpanded = true },
@@ -75,13 +74,13 @@ fun CatalogScreen(
                                     color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedMaterialType?.name ?: "Все материалы",
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -155,8 +154,6 @@ fun CatalogScreen(
 
                         // Right: City Dropdown
                         Column(modifier = Modifier.weight(1f)) {
-                            FilterSectionTitle("Город или регион")
-                            Spacer(Modifier.height(6.dp))
                             Box(modifier = Modifier.fillMaxWidth()) {
                                 Surface(
                                     onClick = { cityDropdownExpanded = true },
@@ -165,13 +162,13 @@ fun CatalogScreen(
                                     color = MaterialTheme.colorScheme.surface
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
                                             text = viewModel.selectedCity?.name ?: "Все города",
-                                            style = MaterialTheme.typography.bodyLarge,
+                                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp),
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
@@ -292,10 +289,7 @@ fun CatalogScreen(
     }
 }
 
-@Composable
-private fun FilterSectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = Color(0xFFE7EDF1))
-}
+
 
 @Composable
 private fun EmptyCatalogState() {
@@ -407,7 +401,7 @@ fun ListingCard(listing: Listing, onClick: () -> Unit) {
             ) {
                 InfoPill(
                     icon = { Icon(Icons.Outlined.Inventory2, null, Modifier.size(14.dp)) },
-                    text = listing.quantity?.let { "$it ${listing.quantity_unit ?: "ед."}" } ?: "Количество не указано"
+                    text = listing.quantity?.let { "${formatAmount(it)} ${listing.quantity_unit ?: "ед."}" } ?: "Количество не указано"
                 )
                 InfoPill(
                     icon = { Icon(Icons.Outlined.LocationOn, null, Modifier.size(14.dp)) },

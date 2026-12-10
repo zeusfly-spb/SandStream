@@ -21,12 +21,7 @@ import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,7 +38,14 @@ import com.example.sandstream.ui.viewmodel.ProfileViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick: () -> Unit, onRegistrationClick: () -> Unit) {
+fun ProfileScreen(
+    viewModel: ProfileViewModel,
+    onBack: () -> Unit,
+    onCreateClick: () -> Unit,
+    onRegistrationClick: () -> Unit,
+    onEditClick: (String) -> Unit,
+    onListingDeleted: () -> Unit = {}
+) {
     var passwordVisible by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -250,6 +252,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                             )
                         } else {
                             viewModel.myListings.forEach { listing ->
+                              key(listing.id) {
                                 var showDeleteDialog by remember { mutableStateOf(false) }
                                 var isDeleting by remember { mutableStateOf(false) }
                                 val context = LocalContext.current
@@ -268,6 +271,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                                                         isDeleting = false
                                                         if (success) {
                                                             Toast.makeText(context, "Объявление удалено", Toast.LENGTH_SHORT).show()
+                                                            onListingDeleted()
                                                         } else {
                                                             Toast.makeText(context, error ?: "Ошибка удаления", Toast.LENGTH_SHORT).show()
                                                         }
@@ -322,7 +326,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                                         ) {
                                             TextButton(
                                                 onClick = {
-                                                    Toast.makeText(context, "Редактирование в разработке", Toast.LENGTH_SHORT).show()
+                                                    onEditClick(listing.id)
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                             ) {
@@ -347,6 +351,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onCreateClick
                                         }
                                     }
                                 }
+                              }
                             }
                         }
                     }
@@ -429,6 +434,6 @@ private fun ProfileDataRow(label: String, value: String) {
 @Composable
 fun ProfileScreenPreview() {
     SandStreamTheme {
-        ProfileScreen(viewModel = ProfileViewModel(android.app.Application()), onBack = {}, onCreateClick = {}, onRegistrationClick = {})
+        ProfileScreen(viewModel = ProfileViewModel(android.app.Application()), onBack = {}, onCreateClick = {}, onRegistrationClick = {}, onEditClick = {})
     }
 }

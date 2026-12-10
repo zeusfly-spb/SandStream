@@ -20,6 +20,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Payments
@@ -35,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,8 +71,8 @@ fun CreateListingScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("\u041d\u043e\u0432\u043e\u0435 \u043f\u0440\u0435\u0434\u043b\u043e\u0436\u0435\u043d\u0438\u0435", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text("Создание объявления", style = MaterialTheme.typography.titleLarge)
+                        Text(if (viewModel.isEditing) "Ваше объявление" else "Новое предложение", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                        Text(if (viewModel.isEditing) "Редактирование объявления" else "Создание объявления", style = MaterialTheme.typography.titleLarge)
                     }
                 },
                 navigationIcon = {
@@ -83,9 +91,21 @@ fun CreateListingScreen(
                             Toast.makeText(context, "Введите заголовок", Toast.LENGTH_SHORT).show()
                             return@Button
                         }
+                        if (viewModel.selectedMaterialType == null) {
+                            Toast.makeText(context, "Выберите материал", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        if (viewModel.selectedCity == null) {
+                            Toast.makeText(context, "Выберите город", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         viewModel.submitListing(selectedPhotos.toList()) { success, error ->
                             if (success) {
-                                Toast.makeText(context, "Объявление успешно опубликовано!", Toast.LENGTH_LONG).show()
+                                Toast.makeText(
+                                    context,
+                                    if (viewModel.isEditing) "Изменения сохранены" else "Объявление успешно опубликовано!",
+                                    Toast.LENGTH_LONG
+                                ).show()
                                 onBack()
                             } else {
                                 Toast.makeText(context, error ?: "Ошибка публикации", Toast.LENGTH_LONG).show()
@@ -93,7 +113,7 @@ fun CreateListingScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(54.dp),
-                    enabled = !viewModel.isSubmitting,
+                    enabled = !viewModel.isSubmitting && !viewModel.isLoadingListing && viewModel.loadError == null,
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
                 ) {
@@ -104,7 +124,14 @@ fun CreateListingScreen(
                         Icon(Icons.Outlined.CheckCircle, null)
                         Spacer(Modifier.width(9.dp))
                     }
-                    Text(if (viewModel.isSubmitting) "Публикация..." else "Опубликовать объявление", fontWeight = FontWeight.Bold)
+                    Text(
+                        when {
+                            viewModel.isSubmitting -> if (viewModel.isEditing) "Сохранение..." else "Публикация..."
+                            viewModel.isEditing -> "Сохранить изменения"
+                            else -> "Опубликовать объявление"
+                        },
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -115,6 +142,12 @@ fun CreateListingScreen(
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (viewModel.isLoadingListing) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondary)
+            }
+            viewModel.loadError?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -149,6 +182,31 @@ fun CreateListingScreen(
             }
 
             FormSection(title = "Фотографии", icon = { Icon(Icons.Outlined.AddPhotoAlternate, null) }) {
+                if (viewModel.isEditing) {
+                    if (viewModel.existingPhotoUrls.isEmpty()) {
+                        Text(
+                            "В объявлении нет фотографий.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(viewModel.existingPhotoUrls) { url ->
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = "Фотография объявления",
+                                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(14.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        "Изменение фотографий появится в одном из ближайших обновлений.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -214,6 +272,24 @@ fun CreateListingScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(if (selectedPhotos.isEmpty()) "Выбрать фотографии" else "Изменить фотографии")
                 }
+                }
+            }
+
+            FormSection(title = "Материал и город", icon = { Icon(Icons.Outlined.Category, null) }) {
+                SelectField(
+                    label = "Материал *",
+                    selectedText = viewModel.selectedMaterialType?.name,
+                    options = viewModel.materialTypes,
+                    optionText = { it.name },
+                    onSelected = { viewModel.selectedMaterialType = it }
+                )
+                SelectField(
+                    label = "Город или район *",
+                    selectedText = viewModel.selectedCity?.name,
+                    options = viewModel.cities,
+                    optionText = { it.name },
+                    onSelected = { viewModel.selectedCity = it }
+                )
             }
 
             FormSection(title = "Количество и стоимость", icon = { Icon(Icons.Outlined.Payments, null) }) {
@@ -222,29 +298,28 @@ fun CreateListingScreen(
                         value = viewModel.quantity,
                         onValueChange = { viewModel.quantity = it },
                         label = "Количество",
+                        keyboardType = KeyboardType.Decimal,
                         modifier = Modifier.weight(1f)
                     )
-                    PremiumField(
-                        value = viewModel.quantityUnit,
-                        onValueChange = { viewModel.quantityUnit = it },
+                    SelectField(
                         label = "Единица",
+                        selectedText = viewModel.quantityUnit.ifBlank { null },
+                        options = listOf("м³", "т", "шт", "мешок", "рейс"),
+                        optionText = { it },
+                        onSelected = {
+                            viewModel.quantityUnit = it
+                            viewModel.priceUnit = "за $it"
+                        },
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PremiumField(
-                        value = viewModel.price,
-                        onValueChange = { viewModel.price = it },
-                        label = "Цена",
-                        modifier = Modifier.weight(1f)
-                    )
-                    PremiumField(
-                        value = viewModel.priceUnit,
-                        onValueChange = { viewModel.priceUnit = it },
-                        label = "Ед. цены",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                PremiumField(
+                    value = viewModel.price,
+                    onValueChange = { viewModel.price = it },
+                    label = "Цена",
+                    keyboardType = KeyboardType.Decimal,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             FormSection(title = "Местоположение", icon = { Icon(Icons.Outlined.LocationOn, null) }) {
@@ -266,10 +341,64 @@ fun CreateListingScreen(
                     value = viewModel.contactPhone,
                     onValueChange = { viewModel.contactPhone = it },
                     label = "Телефон",
-                    placeholder = "+7 ..."
+                    placeholder = "+7 ...",
+                    keyboardType = KeyboardType.Phone
                 )
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+private fun <T> SelectField(
+    label: String,
+    selectedText: String?,
+    options: List<T>,
+    optionText: (T) -> String,
+    onSelected: (T) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth()) {
+            Surface(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+                shape = RoundedCornerShape(13.dp),
+                color = MaterialTheme.colorScheme.background,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f))
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = selectedText ?: "Выберите",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (selectedText == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(optionText(option)) },
+                        onClick = {
+                            expanded = false
+                            onSelected(option)
+                        }
+                    )
+                }
+            }
         }
     }
 }
@@ -304,7 +433,8 @@ private fun PremiumField(
     label: String,
     modifier: Modifier = Modifier.fillMaxWidth(),
     placeholder: String = "",
-    minLines: Int = 1
+    minLines: Int = 1,
+    keyboardType: KeyboardType = KeyboardType.Text
 ) {
     OutlinedTextField(
         value = value,
@@ -314,6 +444,7 @@ private fun PremiumField(
         placeholder = if (placeholder.isNotEmpty()) ({ Text(placeholder) }) else null,
         minLines = minLines,
         singleLine = minLines == 1,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(13.dp),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.colorScheme.background,
@@ -329,7 +460,7 @@ private fun PremiumField(
 fun CreateListingScreenPreview() {
     SandStreamTheme {
         CreateListingScreen(
-            viewModel = CreateListingViewModel(LocalContext.current.applicationContext as android.app.Application),
+            viewModel = CreateListingViewModel(android.app.Application()),
             onBack = {}
         )
     }

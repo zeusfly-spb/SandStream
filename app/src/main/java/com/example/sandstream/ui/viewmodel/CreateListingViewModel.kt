@@ -4,12 +4,14 @@ import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.sandstream.data.model.City
 import com.example.sandstream.data.model.MaterialType
 import com.example.sandstream.data.repository.AuthRepository
 import com.example.sandstream.data.repository.SandStreamRepository
 import com.example.sandstream.data.repository.TokenStorage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,17 +20,29 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 
-class CreateListingViewModel(application: Application) : AndroidViewModel(application) {
+/**
+ * Backs one form in two modes:
+ *  - "create": no route argument, publishes a new listing (POST, multipart with photos);
+ *  - "edit/{listingId}": the id arrives through [SavedStateHandle], the form is prefilled
+ *    from the server and saved with PATCH (photos are not touched in this mode).
+ */
+class CreateListingViewModel(
+    application: Application,
+    savedStateHandle: SavedStateHandle = SavedStateHandle()
+) : AndroidViewModel(application) {
     private val repository = SandStreamRepository()
     private val tokenStorage = TokenStorage(application)
     private val authRepository = AuthRepository(tokenStorage)
 
+    private val editingListingId: String? = savedStateHandle["listingId"]
+    val isEditing: Boolean get() = editingListingId != null
+
     var title by mutableStateOf("")
     var description by mutableStateOf("")
     var price by mutableStateOf("")
-    var priceUnit by mutableStateOf("за м³")
+    var priceUnit by mutableStateOf(if (editingListingId == null) "за м³" else "")
     var quantity by mutableStateOf("")
-    var quantityUnit by mutableStateOf("м³")
+    var quantityUnit by mutableStateOf(if (editingListingId == null) "м³" else "")
     var contactName by mutableStateOf("")
     var contactPhone by mutableStateOf("")
     var address by mutableStateOf("")
@@ -38,27 +52,64 @@ class CreateListingViewModel(application: Application) : AndroidViewModel(applic
     var cities by mutableStateOf<List<City>>(emptyList())
         private set
 
+    // No silent defaults: the user has to choose a material and a city explicitly.
     var selectedMaterialType by mutableStateOf<MaterialType?>(null)
     var selectedCity by mutableStateOf<City?>(null)
+
+    /** Photos already attached to the listing being edited (read-only for now). */
+    var existingPhotoUrls by mutableStateOf<List<String>>(emptyList())
+        private set
+    var isLoadingListing by mutableStateOf(editingListingId != null)
+        private set
+    var loadError by mutableStateOf<String?>(null)
+        private set
 
     var isSubmitting by mutableStateOf(false)
         private set
     var submitSuccess by mutableStateOf(false)
 
+    // The server only returns quantity when it is purely numeric (it is a free-text field there),
+    // so a value like "20 tons" arrives as null. Remember what we loaded and send quantity
+    // on PATCH only if the user actually changed it, otherwise we would wipe the original text.
+    private var initialQuantity = ""
+
     init {
         loadDropdowns()
+        editingListingId?.let(::loadListing)
     }
 
     fun loadDropdowns() {
         viewModelScope.launch {
             materialTypes = repository.getMaterialTypes()
             cities = repository.getCities()
-            if (materialTypes.isNotEmpty() && selectedMaterialType == null) {
-                selectedMaterialType = materialTypes.first()
+        }
+    }
+
+    private fun loadListing(id: String) {
+        viewModelScope.launch {
+            isLoadingListing = true
+            loadError = null
+            val listing = repository.getListingDetail(id)
+            if (listing == null) {
+                loadError = "Не удалось загрузить объявление. Проверьте подключение."
+            } else {
+                title = listing.title
+                description = listing.description.orEmpty()
+                price = listing.price?.let(::plainNumber).orEmpty()
+                priceUnit = listing.price_unit.orEmpty()
+                quantity = listing.quantity?.let(::plainNumber).orEmpty()
+                initialQuantity = quantity
+                quantityUnit = listing.quantity_unit.orEmpty()
+                contactName = listing.contact_name.orEmpty()
+                contactPhone = listing.contact_phone.orEmpty()
+                address = listing.address.orEmpty()
+                selectedMaterialType = listing.material_type
+                selectedCity = listing.city
+                existingPhotoUrls = listing.photos.orEmpty()
+                    .sortedBy { it.position }
+                    .map { it.image }
             }
-            if (cities.isNotEmpty() && selectedCity == null) {
-                selectedCity = cities.first()
-            }
+            isLoadingListing = false
         }
     }
 
@@ -73,27 +124,18 @@ class CreateListingViewModel(application: Application) : AndroidViewModel(applic
                     ?.takeIf { it.isNotBlank() }
                     ?: throw IllegalStateException("Необходимо войти в аккаунт.")
 
-                val photoParts = withContext(Dispatchers.IO) {
-                    preparePhotoParts(photos, temporaryFiles)
+                if (editingListingId != null) {
+                    repository.updateListing(token, editingListingId, buildUpdateBody())
+                } else {
+                    val photoParts = withContext(Dispatchers.IO) {
+                        preparePhotoParts(photos, temporaryFiles)
+                    }
+                    repository.createListing(buildCreateData(), token, photoParts)
                 }
-
-                val data = mutableMapOf(
-                    "title" to title.trim(),
-                    "description" to description.trim(),
-                    "price" to (price.toDoubleOrNull() ?: 0.0).toString(),
-                    "price_unit" to priceUnit,
-                    "quantity" to (quantity.toDoubleOrNull() ?: 0.0).toString(),
-                    "quantity_unit" to quantityUnit,
-                    "contact_name" to contactName.trim(),
-                    "contact_phone" to contactPhone.trim(),
-                    "address" to address.trim()
-                )
-                selectedMaterialType?.let { data["material_type_id"] = it.id.toString() }
-                selectedCity?.let { data["city_id"] = it.id.toString() }
-
-                repository.createListing(data, token, photoParts)
                 submitSuccess = true
                 onResult(true, null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Exception) {
                 submitSuccess = false
                 onResult(false, authRepository.getErrorMessage(error))
@@ -106,6 +148,57 @@ class CreateListingViewModel(application: Application) : AndroidViewModel(applic
         }
     }
 
+    private fun buildCreateData(): Map<String, String> {
+        val data = mutableMapOf(
+            "title" to title.trim(),
+            "description" to description.trim(),
+            "price_unit" to priceUnit,
+            "quantity_unit" to quantityUnit,
+            "contact_name" to contactName.trim(),
+            "contact_phone" to contactPhone.trim(),
+            "address" to address.trim()
+        )
+        // Empty field = "not specified", not 0.
+        parseDecimal(price, "Цена")?.let { data["price"] = it }
+        parseDecimal(quantity, "Количество")?.let { data["quantity"] = it }
+        selectedMaterialType?.let { data["material_type_id"] = it.id.toString() }
+        selectedCity?.let { data["city_id"] = it.id.toString() }
+        return data
+    }
+
+    private fun buildUpdateBody(): Map<String, Any?> {
+        val body = mutableMapOf<String, Any?>(
+            "title" to title.trim(),
+            "description" to description.trim(),
+            "price_unit" to priceUnit,
+            "quantity_unit" to quantityUnit,
+            "contact_name" to contactName.trim(),
+            "contact_phone" to contactPhone.trim(),
+            "address" to address.trim(),
+            // Explicit null clears the price on the server (RetrofitClient serializes nulls).
+            "price" to parseDecimal(price, "Цена"),
+            "material_type_id" to selectedMaterialType?.id,
+            "city_id" to selectedCity?.id
+        )
+        if (quantity != initialQuantity) {
+            body["quantity"] = parseDecimal(quantity, "Количество").orEmpty()
+        }
+        return body
+    }
+
+    /** Empty string -> null. Comma and dot are equivalent. Invalid input -> readable error. */
+    private fun parseDecimal(raw: String, fieldName: String): String? {
+        val normalized = raw.trim().replace(',', '.')
+        if (normalized.isEmpty()) return null
+        val value = normalized.toDoubleOrNull()
+            ?: throw IllegalArgumentException("$fieldName: введите число, например 1500 или 2,5.")
+        if (value < 0) throw IllegalArgumentException("$fieldName не может быть отрицательной.")
+        return normalized
+    }
+
+    private fun plainNumber(value: Double): String =
+        if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+
     private fun preparePhotoParts(
         uris: List<Uri>,
         temporaryFiles: MutableList<File>
@@ -117,9 +210,7 @@ class CreateListingViewModel(application: Application) : AndroidViewModel(applic
                 ?: throw IllegalArgumentException("Не удалось определить формат фотографии.")
 
             val extension = when (mimeType) {
-                "image/jpeg", "image/jpg" -> {
-                    "jpg"
-                }
+                "image/jpeg", "image/jpg" -> "jpg"
                 "image/png" -> "png"
                 "image/webp" -> "webp"
                 else -> throw IllegalArgumentException(
