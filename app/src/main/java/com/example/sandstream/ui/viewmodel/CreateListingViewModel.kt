@@ -20,6 +20,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
+import java.util.Locale
 
 /**
  * Backs one form in two modes:
@@ -47,6 +48,20 @@ class CreateListingViewModel(
     var contactName by mutableStateOf("")
     var contactPhone by mutableStateOf("")
     var address by mutableStateOf("")
+    var latitude by mutableStateOf<Double?>(null)
+        private set
+    var longitude by mutableStateOf<Double?>(null)
+        private set
+
+    fun setListingLocation(latitude: Double, longitude: Double) {
+        this.latitude = latitude
+        this.longitude = longitude
+    }
+
+    fun clearListingLocation() {
+        latitude = null
+        longitude = null
+    }
 
     var materialTypes by mutableStateOf<List<MaterialType>>(emptyList())
         private set
@@ -111,6 +126,8 @@ class CreateListingViewModel(
                 contactName = listing.contact_name.orEmpty()
                 contactPhone = listing.contact_phone.orEmpty()
                 address = listing.address.orEmpty()
+                latitude = listing.latitude
+                longitude = listing.longitude
                 selectedMaterialType = listing.material_type
                 selectedCity = listing.city
                 existingPhotos = listing.photos.orEmpty().sortedBy { it.position }
@@ -186,6 +203,10 @@ class CreateListingViewModel(
         parseDecimal(quantity, "Количество")?.let { data["quantity"] = it }
         selectedMaterialType?.let { data["material_type_id"] = it.id.toString() }
         selectedCity?.let { data["city_id"] = it.id.toString() }
+        latitude?.let { lat -> longitude?.let { lon ->
+            data["latitude"] = formatCoordinate(lat)
+            data["longitude"] = formatCoordinate(lon)
+        } }
         return data
     }
 
@@ -198,6 +219,9 @@ class CreateListingViewModel(
             "contact_name" to contactName.trim(),
             "contact_phone" to contactPhone.trim(),
             "address" to address.trim(),
+            // Explicit null clears coordinates when the user removes the selected location.
+            "latitude" to latitude?.let(::formatCoordinate),
+            "longitude" to longitude?.let(::formatCoordinate),
             // Explicit null clears the price on the server (RetrofitClient serializes nulls).
             "price" to parseDecimal(price, "Цена"),
             "material_type_id" to selectedMaterialType?.id,
@@ -221,6 +245,10 @@ class CreateListingViewModel(
 
     private fun plainNumber(value: Double): String =
         if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()
+
+    /** Django DecimalField accepts at most six fractional digits for coordinates. */
+    private fun formatCoordinate(value: Double): String =
+        String.format(Locale.US, "%.6f", value)
 
     private fun preparePhotoParts(
         uris: List<Uri>,

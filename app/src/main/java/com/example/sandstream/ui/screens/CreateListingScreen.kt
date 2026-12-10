@@ -2,6 +2,15 @@ package com.example.sandstream.ui.screens
 
 import android.widget.Toast
 import android.annotation.SuppressLint
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -67,6 +76,26 @@ fun CreateListingScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    var isGettingLocation by remember { mutableStateOf(false) }
+    val onLocationResult: (Location?) -> Unit = { location ->
+        isGettingLocation = false
+        if (location != null) {
+            viewModel.setListingLocation(location.latitude, location.longitude)
+            Toast.makeText(context, "Геопозиция получена", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "Не удалось определить местоположение. Проверьте GPS.", Toast.LENGTH_LONG).show()
+        }
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.any { it }) {
+            isGettingLocation = true
+            requestDeviceLocation(context, onLocationResult)
+        } else {
+            Toast.makeText(context, "Разрешите доступ к местоположению в настройках приложения", Toast.LENGTH_LONG).show()
+        }
+    }
     val selectedPhotos = remember { mutableStateListOf<Uri>() }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var previewPhotos by remember { mutableStateOf<List<String>?>(null) }
@@ -372,6 +401,64 @@ fun CreateListingScreen(
                     label = "Адрес / местоположение",
                     placeholder = "Укажите адрес или ориентир"
                 )
+                OutlinedButton(
+                    onClick = {
+                        val hasFineLocation = ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.ACCESS_FINE_LOCATION
+                        ) == PackageManager.PERMISSION_GRANTED
+                        val hasCoarseLocation = ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.ACCESS_COARSE_LOCATION
+                        ) == PackageManager.PERMISSION_GRANTED
+
+                        if (hasFineLocation || hasCoarseLocation) {
+                            isGettingLocation = true
+                            requestDeviceLocation(context, onLocationResult)
+                        } else {
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(13.dp),
+                    enabled = !isGettingLocation
+                ) {
+                    if (isGettingLocation) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Определяем местоположение…")
+                    } else {
+                        Icon(Icons.Outlined.LocationOn, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (viewModel.latitude != null && viewModel.longitude != null) "Обновить геопозицию" else "Использовать мою геопозицию")
+                    }
+                }
+                if (viewModel.latitude != null && viewModel.longitude != null) {
+                    Text(
+                        text = "Точка выбрана: %.6f, %.6f".format(
+                            java.util.Locale.US,
+                            viewModel.latitude,
+                            viewModel.longitude
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    TextButton(
+                        onClick = { viewModel.clearListingLocation() },
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Text("Убрать геопозицию", color = MaterialTheme.colorScheme.error)
+                    }
+                } else {
+                    Text(
+                        "Геопозиция не указана. Можно опубликовать объявление без неё.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             FormSection(title = "Контактные данные", icon = { Icon(Icons.Outlined.Person, null) }) {
@@ -479,6 +566,50 @@ fun CreateListingScreen(
                 }
             }
         }
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun requestDeviceLocation(
+    context: Context,
+    onResult: (Location?) -> Unit
+) {
+    val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val hasFinePermission = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+    val providers = if (hasFinePermission) {
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    } else {
+        listOf(LocationManager.NETWORK_PROVIDER)
+    }
+    val provider = providers.firstOrNull { locationManager.isProviderEnabled(it) }
+
+    if (provider == null) {
+        onResult(null)
+        return
+    }
+
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            locationManager.getCurrentLocation(
+                provider,
+                null,
+                ContextCompat.getMainExecutor(context),
+                onResult
+            )
+        } else {
+            val listener = object : LocationListener {
+                override fun onLocationChanged(location: Location) {
+                    locationManager.removeUpdates(this)
+                    onResult(location)
+                }
+            }
+            locationManager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
+        }
+    } catch (_: SecurityException) {
+        onResult(null)
     }
 }
 
