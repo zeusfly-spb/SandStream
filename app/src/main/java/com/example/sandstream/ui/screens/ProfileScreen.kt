@@ -2,6 +2,7 @@ package com.example.sandstream.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -164,7 +165,7 @@ fun ProfileScreen(
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(22.dp),
                                     strokeWidth = 2.dp,
-                                    color = Color.White
+                                    color = Color(0xFFE53935)
                                 )
                                 Spacer(Modifier.width(10.dp))
                             }
@@ -324,28 +325,38 @@ fun ProfileScreen(
                                             horizontalArrangement = Arrangement.End,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            TextButton(
-                                                onClick = {
-                                                    onEditClick(listing.id)
-                                                },
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                            IconButton(
+                                                onClick = { onEditClick(listing.id) },
+                                                modifier = Modifier
+                                                    .size(36.dp)
                                             ) {
-                                                Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text("Редактировать", style = MaterialTheme.typography.labelMedium)
+                                                Icon(
+                                                    Icons.Outlined.Edit,
+                                                    contentDescription = "Редактировать",
+                                                    tint = Color(0xFF1976D2),
+                                                    modifier = Modifier.size(22.dp)
+                                                )
                                             }
-                                            Spacer(Modifier.width(8.dp))
-                                            TextButton(
+                                            Spacer(Modifier.width(10.dp))
+                                            IconButton(
                                                 onClick = { showDeleteDialog = true },
-                                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                                enabled = !isDeleting,
+                                                modifier = Modifier
+                                                    .size(36.dp)
                                             ) {
                                                 if (isDeleting) {
-                                                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(22.dp),
+                                                        strokeWidth = 2.dp,
+                                                        color = Color(0xFFE53935)
+                                                    )
                                                 } else {
-                                                    Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text("Удалить", style = MaterialTheme.typography.labelMedium)
+                                                    Icon(
+                                                        Icons.Outlined.Delete,
+                                                        contentDescription = "Удалить",
+                                                        tint = Color(0xFFE53935),
+                                                        modifier = Modifier.size(22.dp)
+                                                    )
                                                 }
                                             }
                                         }
