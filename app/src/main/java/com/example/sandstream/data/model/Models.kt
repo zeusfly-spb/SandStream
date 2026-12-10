@@ -53,7 +53,9 @@ data class Listing(
     val status: String,
     val photos: List<ListingPhoto>?,
     val created_at: String?,
-    val published_at: String?
+    val published_at: String?,
+    val latitude: Double? = null,
+    val longitude: Double? = null
 )
 
 data class Subscription(
