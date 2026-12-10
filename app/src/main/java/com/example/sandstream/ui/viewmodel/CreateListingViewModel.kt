@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.sandstream.data.model.City
+import com.example.sandstream.data.model.ListingPhoto
 import com.example.sandstream.data.model.MaterialType
 import com.example.sandstream.data.repository.AuthRepository
 import com.example.sandstream.data.repository.SandStreamRepository
@@ -24,7 +25,7 @@ import java.io.File
  * Backs one form in two modes:
  *  - "create": no route argument, publishes a new listing (POST, multipart with photos);
  *  - "edit/{listingId}": the id arrives through [SavedStateHandle], the form is prefilled
- *    from the server and saved with PATCH (photos are not touched in this mode).
+ *    from the server and saved with PATCH plus dedicated photo upload/delete requests.
  */
 class CreateListingViewModel(
     application: Application,
@@ -56,9 +57,16 @@ class CreateListingViewModel(
     var selectedMaterialType by mutableStateOf<MaterialType?>(null)
     var selectedCity by mutableStateOf<City?>(null)
 
-    /** Photos already attached to the listing being edited (read-only for now). */
-    var existingPhotoUrls by mutableStateOf<List<String>>(emptyList())
+    /** Photos already attached to the listing being edited. */
+    var existingPhotos by mutableStateOf<List<ListingPhoto>>(emptyList())
         private set
+    val visibleExistingPhotos: List<ListingPhoto>
+        get() = existingPhotos.filterNot { photo -> removedPhotoIds.contains(photo.id) }
+    val removedPhotoIds = mutableStateListOf<String>()
+
+    fun removeExistingPhoto(photo: ListingPhoto) {
+        if (!removedPhotoIds.contains(photo.id)) removedPhotoIds.add(photo.id)
+    }
     var isLoadingListing by mutableStateOf(editingListingId != null)
         private set
     var loadError by mutableStateOf<String?>(null)
@@ -105,9 +113,8 @@ class CreateListingViewModel(
                 address = listing.address.orEmpty()
                 selectedMaterialType = listing.material_type
                 selectedCity = listing.city
-                existingPhotoUrls = listing.photos.orEmpty()
-                    .sortedBy { it.position }
-                    .map { it.image }
+                existingPhotos = listing.photos.orEmpty().sortedBy { it.position }
+                removedPhotoIds.clear()
             }
             isLoadingListing = false
         }
@@ -125,7 +132,23 @@ class CreateListingViewModel(
                     ?: throw IllegalStateException("Необходимо войти в аккаунт.")
 
                 if (editingListingId != null) {
+                    val remainingCount = existingPhotos.size - removedPhotoIds.size + photos.size
+                    if (remainingCount > MAX_LISTING_PHOTOS) {
+                        throw IllegalArgumentException("В объявлении может быть не более 5 фотографий.")
+                    }
+                    val photoParts = withContext(Dispatchers.IO) {
+                        preparePhotoParts(photos, temporaryFiles)
+                    }
                     repository.updateListing(token, editingListingId, buildUpdateBody())
+                    removedPhotoIds.toList().forEach { photoId ->
+                        repository.deleteListingPhoto(token, editingListingId, photoId)
+                        existingPhotos = existingPhotos.filterNot { it.id == photoId }
+                        removedPhotoIds.remove(photoId)
+                    }
+                    if (photoParts.isNotEmpty()) {
+                        val updatedListing = repository.addListingPhotos(token, editingListingId, photoParts)
+                        existingPhotos = updatedListing.photos.orEmpty().sortedBy { it.position }
+                    }
                 } else {
                     val photoParts = withContext(Dispatchers.IO) {
                         preparePhotoParts(photos, temporaryFiles)
@@ -235,6 +258,7 @@ class CreateListingViewModel(
     }
 
     private companion object {
+        const val MAX_LISTING_PHOTOS = 5
         const val MAX_PHOTO_SIZE = 10L * 1024L * 1024L
     }
 }

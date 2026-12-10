@@ -50,6 +50,15 @@ class SandStreamRepository {
     suspend fun updateListing(token: String, id: String, body: Map<String, Any?>): Listing =
         api.updateListing("Token $token", id, body)
 
+    suspend fun addListingPhotos(
+        token: String,
+        id: String,
+        photos: List<MultipartBody.Part>
+    ): Listing = api.addListingPhotos("Token $token", id, photos)
+
+    suspend fun deleteListingPhoto(token: String, id: String, photoId: String) =
+        api.deleteListingPhoto("Token $token", id, photoId)
+
     suspend fun getMaterialTypes(): List<MaterialType> = safeCall(emptyList()) { api.getMaterialTypes() }
 
     suspend fun getCities(): List<City> = safeCall(emptyList()) { api.getCities() }

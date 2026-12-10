@@ -46,6 +46,21 @@ interface SandStreamApiService {
         @Body body: Map<String, @JvmSuppressWildcards Any?>
     ): Listing
 
+    @Multipart
+    @POST("api/catalog/listings/{id}/photos/")
+    suspend fun addListingPhotos(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Part photos: List<MultipartBody.Part>
+    ): Listing
+
+    @DELETE("api/catalog/listings/{id}/photos/{photoId}/")
+    suspend fun deleteListingPhoto(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String,
+        @Path("photoId") photoId: String
+    )
+
     @DELETE("api/catalog/listings/{id}/")
     suspend fun deleteListing(
         @Header("Authorization") authorization: String,

@@ -75,7 +75,7 @@ fun CreateListingScreen(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val availableSlots = (5 - selectedPhotos.size).coerceAtLeast(0)
+            val availableSlots = (5 - viewModel.visibleExistingPhotos.size - selectedPhotos.size).coerceAtLeast(0)
             val newPhotos = uris.filterNot { selectedPhotos.contains(it) }.take(availableSlots)
             selectedPhotos.addAll(newPhotos)
             if (newPhotos.size < uris.size) {
@@ -88,7 +88,7 @@ fun CreateListingScreen(
     ) { saved ->
         val photoFile = pendingCameraFile
         if (saved && photoFile != null && photoFile.exists()) {
-            if (selectedPhotos.size < 5) {
+            if (viewModel.visibleExistingPhotos.size + selectedPhotos.size < 5) {
                 selectedPhotos.add(
                     FileProvider.getUriForFile(
                         context,
@@ -204,107 +204,80 @@ fun CreateListingScreen(
             }
 
             FormSection(title = "Фотографии", icon = { Icon(Icons.Outlined.AddPhotoAlternate, null) }) {
-                if (viewModel.isEditing) {
-                    if (viewModel.existingPhotoUrls.isEmpty()) {
-                        Text(
-                            "В объявлении нет фотографий.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            itemsIndexed(viewModel.existingPhotoUrls) { index, url ->
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = "Фотография объявления",
-                                    modifier = Modifier
-                                        .size(104.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
-                                            previewPhotos = viewModel.existingPhotoUrls
-                                            previewInitialIndex = index
-                                        },
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        "Изменение фотографий появится в одном из ближайших обновлений.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
+                val visibleExistingPhotos = viewModel.visibleExistingPhotos
+                val totalPhotoCount = visibleExistingPhotos.size + selectedPhotos.size
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Добавьте до 5 фотографий", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            "JPEG, PNG или WebP · до 10 МБ каждая",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Text("До 5 фотографий объявления", style = MaterialTheme.typography.bodyMedium)
+                        Text("JPEG, PNG или WebP · до 10 МБ каждая", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(
-                        "${selectedPhotos.size}/5",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("$totalPhotoCount/5", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold)
                 }
-                if (selectedPhotos.isNotEmpty()) {
+                if (visibleExistingPhotos.isNotEmpty()) {
+                    Text("Уже в объявлении", style = MaterialTheme.typography.labelMedium)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(selectedPhotos) { index, uri ->
-                            Box(
-                                modifier = Modifier.size(104.dp)
-                            ) {
+                        itemsIndexed(visibleExistingPhotos, key = { _, photo -> photo.id }) { index, photo ->
+                            Box(modifier = Modifier.size(104.dp)) {
                                 AsyncImage(
-                                    model = uri,
-                                    contentDescription = "Выбранная фотография",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .clickable {
-                                            previewPhotos = selectedPhotos.map { it.toString() }
-                                            previewInitialIndex = index
-                                        },
+                                    model = photo.image,
+                                    contentDescription = "Фотография объявления",
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).clickable {
+                                        previewPhotos = visibleExistingPhotos.map { it.image }
+                                        previewInitialIndex = index
+                                    },
                                     contentScale = ContentScale.Crop
                                 )
-                                IconButton(
-                                    onClick = { selectedPhotos.remove(uri) },
-                                    modifier = Modifier.align(Alignment.TopEnd)
-                                ) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Close,
-                                            contentDescription = "Удалить фотографию",
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.padding(5.dp).size(18.dp)
-                                        )
+                                IconButton(onClick = { viewModel.removeExistingPhoto(photo) }, modifier = Modifier.align(Alignment.TopEnd)) {
+                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "Удалить фотографию", tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(5.dp).size(18.dp))
                                     }
                                 }
                             }
                         }
                     }
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                if (selectedPhotos.isNotEmpty()) {
+                    Text("Новые фотографии", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        itemsIndexed(selectedPhotos) { index, uri ->
+                            Box(modifier = Modifier.size(104.dp)) {
+                                AsyncImage(
+                                    model = uri,
+                                    contentDescription = "Новая фотография",
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)).clickable {
+                                        previewPhotos = selectedPhotos.map { it.toString() }
+                                        previewInitialIndex = index
+                                    },
+                                    contentScale = ContentScale.Crop
+                                )
+                                IconButton(onClick = { selectedPhotos.remove(uri) }, modifier = Modifier.align(Alignment.TopEnd)) {
+                                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
+                                        Icon(Icons.Outlined.Close, contentDescription = "Удалить новую фотографию", tint = MaterialTheme.colorScheme.error, modifier = Modifier.padding(5.dp).size(18.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (totalPhotoCount == 0) {
+                    Text("В объявлении пока нет фотографий.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = {
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
+                            if (totalPhotoCount >= 5) {
+                                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+                            } else {
+                                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            }
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
-                        shape = RoundedCornerShape(13.dp)
+                        shape = RoundedCornerShape(13.dp),
+                        enabled = totalPhotoCount < 5
                     ) {
                         Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -312,17 +285,13 @@ fun CreateListingScreen(
                     }
                     OutlinedButton(
                         onClick = {
-                            if (selectedPhotos.size >= 5) {
+                            if (totalPhotoCount >= 5) {
                                 Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
                             } else {
                                 try {
                                     val photoFile = File.createTempFile("sandstream-camera-", ".jpg", context.cacheDir)
                                     pendingCameraFile = photoFile
-                                    val photoUri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.fileprovider",
-                                        photoFile
-                                    )
+                                    val photoUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
                                     cameraLauncher.launch(photoUri)
                                 } catch (error: Exception) {
                                     pendingCameraFile?.delete()
@@ -332,13 +301,13 @@ fun CreateListingScreen(
                             }
                         },
                         modifier = Modifier.weight(1f).height(48.dp),
-                        shape = RoundedCornerShape(13.dp)
+                        shape = RoundedCornerShape(13.dp),
+                        enabled = totalPhotoCount < 5
                     ) {
                         Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
                         Text("Камера", maxLines = 1)
                     }
-                }
                 }
             }
 
