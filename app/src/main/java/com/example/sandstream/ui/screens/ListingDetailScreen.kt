@@ -1,6 +1,7 @@
 package com.example.sandstream.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -14,10 +15,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -52,6 +60,7 @@ fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
+    var selectedPhoto by remember { mutableStateOf<String?>(null) }
     val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
     val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
     val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
@@ -95,7 +104,7 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
             val photos = listing.photos.orEmpty().sortedBy { it.position }
             if (photos.isNotEmpty()) {
                 LazyRow(
-                    modifier = Modifier.fillMaxWidth().height(220.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(220.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -104,7 +113,8 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
                             model = photo.image,
                             contentDescription = "Фотография объявления",
                             modifier = Modifier.width(310.dp).fillMaxHeight()
-                                .clip(RoundedCornerShape(22.dp)),
+                                .clip(RoundedCornerShape(22.dp))
+                                .clickable { selectedPhoto = photo.image },
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -170,6 +180,40 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    selectedPhoto?.let { imageUrl ->
+        Dialog(
+            onDismissRequest = { selectedPhoto = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                AsyncImage(
+                    model = imageUrl,
+                    contentDescription = "Фотография объявления",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Fit
+                )
+                IconButton(
+                    onClick = { selectedPhoto = null },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(12.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                ) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        contentDescription = "Закрыть",
+                        tint = Color.White
+                    )
+                }
+            }
         }
     }
 }
