@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import coil.compose.AsyncImage
@@ -61,7 +63,9 @@ fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
-    var selectedPhoto by remember { mutableStateOf<String?>(null) }
+    var selectedPhotoIndex by remember { mutableStateOf<Int?>(null) }
+    val photos = remember(listing.photos) { listing.photos.orEmpty().sortedBy { it.position } }
+    val photoUrls = remember(photos) { photos.map { it.image } }
     val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
     val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
     val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
@@ -102,20 +106,19 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
             modifier = Modifier.fillMaxSize().padding(innerPadding).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val photos = listing.photos.orEmpty().sortedBy { it.position }
             if (photos.isNotEmpty()) {
                 LazyRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(220.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    items(photos) { photo ->
+                    itemsIndexed(photos) { index, photo ->
                         AsyncImage(
                             model = photo.image,
                             contentDescription = "Фотография объявления",
                             modifier = Modifier.width(310.dp).fillMaxHeight()
                                 .clip(RoundedCornerShape(22.dp))
-                                .clickable { selectedPhoto = photo.image },
+                                .clickable { selectedPhotoIndex = index },
                             contentScale = ContentScale.Crop
                         )
                     }
@@ -184,9 +187,13 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
         }
     }
 
-    selectedPhoto?.let { imageUrl ->
+    selectedPhotoIndex?.let { initialIndex ->
+        val pagerState = rememberPagerState(
+            initialPage = initialIndex.coerceIn(0, (photoUrls.size - 1).coerceAtLeast(0)),
+            pageCount = { photoUrls.size }
+        )
         Dialog(
-            onDismissRequest = { selectedPhoto = null },
+            onDismissRequest = { selectedPhotoIndex = null },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Box(
@@ -194,25 +201,53 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
                     .fillMaxSize()
                     .background(Color.Black)
             ) {
-                AsyncImage(
-                    model = imageUrl,
-                    contentDescription = "Фотография объявления",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit
-                )
-                IconButton(
-                    onClick = { selectedPhoto = null },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(12.dp)
-                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                ) {
-                    Icon(
-                        Icons.Outlined.Close,
-                        contentDescription = "Закрыть",
-                        tint = Color.White
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    AsyncImage(
+                        model = photoUrls[page],
+                        contentDescription = "Фотография ${page + 1} из ${photoUrls.size}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (photoUrls.size > 1) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.55f)
+                        ) {
+                            Text(
+                                text = "${pagerState.currentPage + 1} / ${photoUrls.size}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(1.dp))
+                    }
+
+                    IconButton(
+                        onClick = { selectedPhotoIndex = null },
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Закрыть",
+                            tint = Color.White
+                        )
+                    }
                 }
             }
         }

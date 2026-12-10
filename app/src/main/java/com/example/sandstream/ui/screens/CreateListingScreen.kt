@@ -6,11 +6,19 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +30,7 @@ import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextOverflow
@@ -56,6 +65,8 @@ fun CreateListingScreen(
 ) {
     val context = LocalContext.current
     val selectedPhotos = remember { mutableStateListOf<Uri>() }
+    var previewPhotos by remember { mutableStateOf<List<String>?>(null) }
+    var previewInitialIndex by remember { mutableIntStateOf(0) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
     ) { uris ->
@@ -190,11 +201,17 @@ fun CreateListingScreen(
                         )
                     } else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(viewModel.existingPhotoUrls) { url ->
+                            itemsIndexed(viewModel.existingPhotoUrls) { index, url ->
                                 AsyncImage(
                                     model = url,
                                     contentDescription = "Фотография объявления",
-                                    modifier = Modifier.size(104.dp).clip(RoundedCornerShape(14.dp)),
+                                    modifier = Modifier
+                                        .size(104.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            previewPhotos = viewModel.existingPhotoUrls
+                                            previewInitialIndex = index
+                                        },
                                     contentScale = ContentScale.Crop
                                 )
                             }
@@ -228,14 +245,20 @@ fun CreateListingScreen(
                 }
                 if (selectedPhotos.isNotEmpty()) {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(selectedPhotos) { uri ->
+                        itemsIndexed(selectedPhotos) { index, uri ->
                             Box(
                                 modifier = Modifier.size(104.dp)
                             ) {
                                 AsyncImage(
                                     model = uri,
                                     contentDescription = "Выбранная фотография",
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable {
+                                            previewPhotos = selectedPhotos.map { it.toString() }
+                                            previewInitialIndex = index
+                                        },
                                     contentScale = ContentScale.Crop
                                 )
                                 IconButton(
@@ -345,6 +368,72 @@ fun CreateListingScreen(
                 )
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+
+    previewPhotos?.let { photos ->
+        val pagerState = rememberPagerState(
+            initialPage = previewInitialIndex.coerceIn(0, (photos.size - 1).coerceAtLeast(0)),
+            pageCount = { photos.size }
+        )
+        Dialog(
+            onDismissRequest = { previewPhotos = null },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    AsyncImage(
+                        model = photos[page],
+                        contentDescription = "Фотография ${page + 1} из ${photos.size}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (photos.size > 1) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.Black.copy(alpha = 0.55f)
+                        ) {
+                            Text(
+                                text = "${pagerState.currentPage + 1} / ${photos.size}",
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(1.dp))
+                    }
+
+                    IconButton(
+                        onClick = { previewPhotos = null },
+                        modifier = Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape)
+                    ) {
+                        Icon(
+                            Icons.Outlined.Close,
+                            contentDescription = "Закрыть",
+                            tint = Color.White
+                        )
+                    }
+                }
+            }
         }
     }
 }
