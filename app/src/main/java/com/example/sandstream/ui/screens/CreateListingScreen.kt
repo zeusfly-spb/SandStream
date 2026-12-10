@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.runtime.getValue
@@ -65,15 +68,42 @@ fun CreateListingScreen(
 ) {
     val context = LocalContext.current
     val selectedPhotos = remember { mutableStateListOf<Uri>() }
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var previewPhotos by remember { mutableStateOf<List<String>?>(null) }
     var previewInitialIndex by remember { mutableIntStateOf(0) }
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = 5)
     ) { uris ->
         if (uris.isNotEmpty()) {
-            selectedPhotos.clear()
-            selectedPhotos.addAll(uris.take(5))
+            val availableSlots = (5 - selectedPhotos.size).coerceAtLeast(0)
+            val newPhotos = uris.filterNot { selectedPhotos.contains(it) }.take(availableSlots)
+            selectedPhotos.addAll(newPhotos)
+            if (newPhotos.size < uris.size) {
+                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+            }
         }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { saved ->
+        val photoFile = pendingCameraFile
+        if (saved && photoFile != null && photoFile.exists()) {
+            if (selectedPhotos.size < 5) {
+                selectedPhotos.add(
+                    FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        photoFile
+                    )
+                )
+            } else {
+                photoFile.delete()
+                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            photoFile?.delete()
+        }
+        pendingCameraFile = null
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -263,18 +293,51 @@ fun CreateListingScreen(
                         }
                     }
                 }
-                OutlinedButton(
-                    onClick = {
-                        photoPicker.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(13.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (selectedPhotos.isEmpty()) "Выбрать фотографии" else "Изменить фотографии")
+                    OutlinedButton(
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) {
+                        Icon(Icons.Outlined.AddPhotoAlternate, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Из галереи", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (selectedPhotos.size >= 5) {
+                                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+                            } else {
+                                try {
+                                    val photoFile = File.createTempFile("sandstream-camera-", ".jpg", context.cacheDir)
+                                    pendingCameraFile = photoFile
+                                    val photoUri = FileProvider.getUriForFile(
+                                        context,
+                                        "${context.packageName}.fileprovider",
+                                        photoFile
+                                    )
+                                    cameraLauncher.launch(photoUri)
+                                } catch (error: Exception) {
+                                    pendingCameraFile?.delete()
+                                    pendingCameraFile = null
+                                    Toast.makeText(context, "Не удалось открыть камеру", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f).height(48.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) {
+                        Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Камера", maxLines = 1)
+                    }
                 }
                 }
             }
