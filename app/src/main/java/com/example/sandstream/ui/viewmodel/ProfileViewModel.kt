@@ -1,95 +1,122 @@
 package com.example.sandstream.ui.viewmodel
 
 import android.app.Application
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.sandstream.data.model.AuthUser
+import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.model.Subscription
+import com.example.sandstream.data.model.AuthUser
 import com.example.sandstream.data.repository.AuthRepository
+import com.example.sandstream.data.repository.SandStreamRepository
 import com.example.sandstream.data.repository.TokenStorage
 import kotlinx.coroutines.launch
-import retrofit2.HttpException
 
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = AuthRepository(TokenStorage(application))
+    private val authRepository = AuthRepository(TokenStorage(application))
+    private val sandStreamRepository = SandStreamRepository()
 
     var emailInput by mutableStateOf("")
     var passwordInput by mutableStateOf("")
-
     var currentUser by mutableStateOf<AuthUser?>(null)
         private set
-    val subscriptions: List<Subscription> = emptyList()
-    var isLoading by mutableStateOf(false)
+    var subscriptions by mutableStateOf<List<Subscription>>(emptyList())
         private set
-    var errorMessage by mutableStateOf<String?>(null)
+    var myListings by mutableStateOf<List<Listing>>(emptyList())
+        private set
+    var isLoading by mutableStateOf(false)
         private set
     var isSessionChecked by mutableStateOf(false)
         private set
+    var errorMessage by mutableStateOf<String?>(null)
+        private set
+
+    val telegramIdInput: String
+        get() = emailInput.ifBlank { "123456789" }
 
     init {
-        restoreSession()
+        checkExistingSession()
     }
 
-    private fun restoreSession() {
+    private fun checkExistingSession() {
         viewModelScope.launch {
-            if (!repository.hasStoredToken()) {
-                isSessionChecked = true
-                return@launch
-            }
-
-            val result = repository.getCurrentUser()
-            if (result.isSuccess) {
-                val user = result.getOrThrow()
-                currentUser = user
-                emailInput = user.email
-            } else {
-                currentUser = null
-                val error = result.exceptionOrNull()
-                if (error is HttpException && error.code() in listOf(401, 403)) {
-                    repository.clearLocalSession()
+            if (authRepository.hasStoredToken()) {
+                val result = authRepository.getCurrentUser()
+                result.onSuccess { user ->
+                    currentUser = user
+                    fetchUserData(user.id.toLong())
+                }.onFailure {
+                    authRepository.clearLocalSession()
                 }
-                errorMessage = error?.let { repository.getErrorMessage(it) }
             }
             isSessionChecked = true
         }
     }
 
-    fun setAuthenticated(user: AuthUser) {
-        currentUser = user
-        emailInput = user.email
-        passwordInput = ""
-        errorMessage = null
-    }
-
-    fun login(email: String, password: String) {
-        if (isLoading) return
+    fun login(email: String, pass: String) {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            val result = repository.login(email, password)
+            val result = authRepository.login(email, pass)
             result.onSuccess { response ->
-                setAuthenticated(response.user)
+                currentUser = response.user
+                fetchUserData(response.user.id.toLong())
             }.onFailure { error ->
-                errorMessage = repository.getErrorMessage(error)
+                errorMessage = authRepository.getErrorMessage(error)
             }
             isLoading = false
         }
     }
 
+    fun setAuthenticated(user: AuthUser) {
+        currentUser = user
+        fetchUserData(user.id.toLong())
+    }
+
+    private fun fetchUserData(userId: Long) {
+        viewModelScope.launch {
+            try {
+                subscriptions = sandStreamRepository.getSubscriptions(userId)
+            } catch (_: Exception) {
+                subscriptions = emptyList()
+            }
+            try {
+                val allListings = sandStreamRepository.getListings()
+                currentUser?.let { user ->
+                    myListings = allListings.filter { listing ->
+                        listing.seller?.id == user.id.toLong() || listing.seller?.telegram_id == user.id.toLong()
+                    }
+                }
+            } catch (_: Exception) {
+                myListings = emptyList()
+            }
+        }
+    }
+
     fun logout() {
         viewModelScope.launch {
-            isLoading = true
+            authRepository.logout()
+            currentUser = null
+            subscriptions = emptyList()
+            myListings = emptyList()
+            emailInput = ""
+            passwordInput = ""
+        }
+    }
+
+    fun deleteListing(listingId: String, onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
             try {
-                repository.logout()
-            } finally {
-                currentUser = null
-                emailInput = ""
-                passwordInput = ""
-                errorMessage = null
-                isLoading = false
+                val token = TokenStorage(getApplication()).getToken()
+                if (token.isNullOrBlank()) {
+                    onResult(false, "Требуется авторизация")
+                    return@launch
+                }
+                com.example.sandstream.data.api.RetrofitClient.apiService.deleteListing("Token $token", listingId)
+                myListings = myListings.filter { it.id != listingId }
+                onResult(true, null)
+            } catch (e: Exception) {
+                onResult(false, e.localizedMessage ?: "Ошибка удаления объявления")
             }
         }
     }

@@ -36,6 +36,12 @@ interface SandStreamApiService {
         @Part photos: List<MultipartBody.Part>
     ): Listing
 
+    @DELETE("api/catalog/listings/{id}/")
+    suspend fun deleteListing(
+        @Header("Authorization") authorization: String,
+        @Path("id") id: String
+    )
+
     @GET("api/catalog/materials/")
     suspend fun getMaterialTypes(): List<MaterialType>
 
