@@ -16,12 +16,16 @@ import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.NoPhotography
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -297,66 +301,93 @@ fun ProfileScreen(
                                     color = MaterialTheme.colorScheme.surfaceVariant,
                                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
                                 ) {
-                                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        val previewPhoto = listing.photos?.firstOrNull()
+                                        Surface(
+                                            modifier = Modifier.size(84.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(
-                                                    listing.title,
-                                                    style = MaterialTheme.typography.titleSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
+                                            if (previewPhoto != null) {
+                                                AsyncImage(
+                                                    model = previewPhoto.image,
+                                                    contentDescription = "Фото объявления",
+                                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)),
+                                                    contentScale = ContentScale.Crop
                                                 )
-                                                Spacer(Modifier.height(2.dp))
-                                                Text(
-                                                    listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена по запросу",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.secondary,
-                                                    fontWeight = FontWeight.Bold
-                                                )
+                                            } else {
+                                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        Icons.Outlined.NoPhotography,
+                                                        contentDescription = "Нет фотографии",
+                                                        modifier = Modifier.size(30.dp),
+                                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                                    )
+                                                }
                                             }
                                         }
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.End,
-                                            verticalAlignment = Alignment.CenterVertically
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.End
                                         ) {
-                                            IconButton(
-                                                onClick = { onEditClick(listing.id) },
-                                                modifier = Modifier
-                                                    .size(36.dp)
+                                            Text(
+                                                listing.title,
+                                                modifier = Modifier.fillMaxWidth(),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Spacer(Modifier.height(5.dp))
+                                            Text(
+                                                listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена по запросу",
+                                                modifier = Modifier.fillMaxWidth(),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                fontWeight = FontWeight.Bold,
+                                                textAlign = androidx.compose.ui.text.style.TextAlign.End
+                                            )
+                                            Spacer(Modifier.height(6.dp))
+                                            Row(
+                                                horizontalArrangement = Arrangement.End,
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Icon(
-                                                    Icons.Outlined.Edit,
-                                                    contentDescription = "Редактировать",
-                                                    tint = Color(0xFF1976D2),
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                            }
-                                            Spacer(Modifier.width(10.dp))
-                                            IconButton(
-                                                onClick = { showDeleteDialog = true },
-                                                enabled = !isDeleting,
-                                                modifier = Modifier
-                                                    .size(36.dp)
-                                            ) {
-                                                if (isDeleting) {
-                                                    CircularProgressIndicator(
-                                                        modifier = Modifier.size(22.dp),
-                                                        strokeWidth = 2.dp,
-                                                        color = Color(0xFFE53935)
-                                                    )
-                                                } else {
+                                                IconButton(
+                                                    onClick = { onEditClick(listing.id) },
+                                                    modifier = Modifier.size(36.dp)
+                                                ) {
                                                     Icon(
-                                                        Icons.Outlined.Delete,
-                                                        contentDescription = "Удалить",
-                                                        tint = Color(0xFFE53935),
+                                                        Icons.Outlined.Edit,
+                                                        contentDescription = "Редактировать",
+                                                        tint = Color(0xFF1976D2),
                                                         modifier = Modifier.size(22.dp)
                                                     )
+                                                }
+                                                Spacer(Modifier.width(10.dp))
+                                                IconButton(
+                                                    onClick = { showDeleteDialog = true },
+                                                    enabled = !isDeleting,
+                                                    modifier = Modifier.size(36.dp)
+                                                ) {
+                                                    if (isDeleting) {
+                                                        CircularProgressIndicator(
+                                                            modifier = Modifier.size(22.dp),
+                                                            strokeWidth = 2.dp,
+                                                            color = Color(0xFFE53935)
+                                                        )
+                                                    } else {
+                                                        Icon(
+                                                            Icons.Outlined.Delete,
+                                                            contentDescription = "Удалить",
+                                                            tint = Color(0xFFE53935),
+                                                            modifier = Modifier.size(22.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
