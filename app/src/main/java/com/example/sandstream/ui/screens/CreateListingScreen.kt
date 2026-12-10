@@ -94,7 +94,7 @@ fun CreateListingScreen(
             )
         },
         bottomBar = {
-            Surface(shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+            Surface(modifier = Modifier.imePadding(), shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
                 Button(
                     onClick = {
                         if (viewModel.title.isBlank()) {
@@ -148,7 +148,6 @@ fun CreateListingScreen(
     ) { innerPadding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(innerPadding)
-                .imePadding()
                 .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -158,23 +157,6 @@ fun CreateListingScreen(
             viewModel.loadError?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             }
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = RoundedCornerShape(18.dp)
-            ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)) {
-                        Icon(Icons.Outlined.Sell, null, Modifier.padding(11.dp), tint = MaterialTheme.colorScheme.primary)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Разместите предложение", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Text("Заполните основные данные о материале", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f))
-                    }
-                }
-            }
-
             FormSection(title = "Основная информация", icon = { Icon(Icons.Outlined.EditNote, null) }) {
                 PremiumField(
                     value = viewModel.title,
@@ -338,7 +320,7 @@ fun CreateListingScreen(
                 PremiumField(
                     value = viewModel.price,
                     onValueChange = { viewModel.price = it },
-                    label = "Цена",
+                    label = "Цена за единицу",
                     keyboardType = KeyboardType.Decimal,
                     modifier = Modifier.fillMaxWidth()
                 )
