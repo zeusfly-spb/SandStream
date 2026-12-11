@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material3.*
@@ -34,6 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.net.Uri
 import com.example.sandstream.data.model.City
 import com.example.sandstream.data.model.Listing
 import com.example.sandstream.data.model.MaterialType
@@ -43,7 +47,11 @@ import com.example.sandstream.ui.viewmodel.ListingDetailViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
+fun ListingDetailScreen(
+    viewModel: ListingDetailViewModel,
+    onBack: () -> Unit,
+    onWriteClick: () -> Unit
+) {
     val listing = viewModel.listing
     when {
         viewModel.isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -56,19 +64,22 @@ fun ListingDetailScreen(viewModel: ListingDetailViewModel, onBack: () -> Unit) {
                 Text("Объявление не найдено", style = MaterialTheme.typography.titleLarge)
             }
         }
-        else -> ListingDetailContent(listing = listing, onBack = onBack)
+        else -> ListingDetailContent(listing = listing, onBack = onBack, onWriteClick = onWriteClick)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
+fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () -> Unit = {}) {
+    val context = LocalContext.current
     var selectedPhotoIndex by remember { mutableStateOf<Int?>(null) }
     val photos = remember(listing.photos) { listing.photos.orEmpty().sortedBy { it.position } }
     val photoUrls = remember(photos) { photos.map { it.image } }
     val materialName = listing.material_type?.name ?: listing.material_raw ?: "Материал"
     val cityName = listing.city?.name ?: listing.city_raw ?: "Не указан"
     val priceText = listing.price?.let { if (it == 0.0) "Бесплатно" else "%,.0f ₽".format(it) } ?: "Цена не указана"
+    val contactPhone = listing.contact_phone?.takeIf { it.isNotBlank() }
+        ?: listing.seller?.phone?.takeIf { it.isNotBlank() }.orEmpty()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -180,7 +191,40 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Phone, null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.width(10.dp))
-                    Text(listing.contact_phone ?: listing.seller?.phone ?: "Телефон не указан", style = MaterialTheme.typography.bodyLarge)
+                    Text(contactPhone.ifBlank { "Телефон не указан" }, style = MaterialTheme.typography.bodyLarge)
+                }
+                Spacer(Modifier.height(18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onWriteClick,
+                        modifier = Modifier.weight(1f).height(50.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFE97828),
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Outlined.Email, contentDescription = null)
+                        Spacer(Modifier.width(7.dp))
+                        Text("Написать", fontWeight = FontWeight.SemiBold)
+                    }
+                    if (contactPhone.isNotBlank()) {
+                        OutlinedButton(
+                            onClick = {
+                                val dialUri = Uri.parse("tel:${Uri.encode(contactPhone, "+*#;,")}")
+                                context.startActivity(Intent(Intent.ACTION_DIAL, dialUri))
+                            },
+                            modifier = Modifier.weight(1f).height(50.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Outlined.Phone, contentDescription = null)
+                            Spacer(Modifier.width(7.dp))
+                            Text("Позвонить", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -304,7 +348,8 @@ fun ListingDetailScreenPreview() {
                 created_at = "2026-03-30",
                 published_at = "2026-03-30"
             ),
-            onBack = {}
+            onBack = {},
+            onWriteClick = {}
         )
     }
 }
