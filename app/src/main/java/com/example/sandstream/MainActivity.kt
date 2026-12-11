@@ -147,7 +147,18 @@ class MainActivity : ComponentActivity() {
                             val detailViewModel: ListingDetailViewModel = viewModel()
                             ListingDetailScreen(
                                 viewModel = detailViewModel,
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                onWriteClick = {
+                                    if (!profileViewModel.isSessionChecked || profileViewModel.currentUser == null) {
+                                        navController.navigate("profile")
+                                    } else {
+                                        Toast.makeText(
+                                            this,
+                                            "Внутренний чат будет добавлен следующим этапом.",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
                             )
                         }
                         composable(
