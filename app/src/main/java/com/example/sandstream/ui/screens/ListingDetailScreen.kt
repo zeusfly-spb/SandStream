@@ -112,6 +112,44 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () 
                     )
                 }
             }
+        },
+        bottomBar = {
+            Surface(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                color = Color(0xFF17384D),
+                tonalElevation = 2.dp
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    horizontalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    Surface(
+                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onWriteClick),
+                        color = Color(0xFFE97828)
+                    ) {
+                        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color(0xFFE7EDF1))
+                            Spacer(Modifier.width(6.dp))
+                            Text("\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C", style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = Color(0xFFE7EDF1), fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    if (contactPhone.isNotBlank()) {
+                        Surface(
+                            modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                                val dialUri = Uri.parse("tel:" + Uri.encode(contactPhone, "+*#;,"))
+                                context.startActivity(Intent(Intent.ACTION_DIAL, dialUri))
+                            },
+                            color = Color(0xFF29475B)
+                        ) {
+                            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Phone, contentDescription = null, modifier = Modifier.size(20.dp), tint = Color(0xFFE7EDF1))
+                                Spacer(Modifier.width(6.dp))
+                                Text("\u041F\u043E\u0437\u0432\u043E\u043D\u0438\u0442\u044C", style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = Color(0xFFE7EDF1), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         Column(
@@ -194,71 +232,7 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () 
                     Spacer(Modifier.width(10.dp))
                     Text(contactPhone.ifBlank { "Телефон не указан" }, style = MaterialTheme.typography.bodyLarge)
                 }
-                Spacer(Modifier.height(18.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = Color(0xFF17384D),
-                    tonalElevation = 2.dp
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                        horizontalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        Surface(
-                            modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onWriteClick),
-                            color = Color(0xFFE97828)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Email,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = Color(0xFFE7EDF1)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    "Написать",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
-                                    color = Color(0xFFE7EDF1),
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                        if (contactPhone.isNotBlank()) {
-                            Surface(
-                                modifier = Modifier.weight(1f).fillMaxHeight().clickable {
-                                    val dialUri = Uri.parse("tel:${Uri.encode(contactPhone, "+*#;,")}")
-                                    context.startActivity(Intent(Intent.ACTION_DIAL, dialUri))
-                                },
-                                color = Color(0xFF29475B)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxSize(),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.Phone,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp),
-                                        tint = Color(0xFFE7EDF1)
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        "Позвонить",
-                                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
-                                        color = Color(0xFFE7EDF1),
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+
             }
             Spacer(Modifier.height(16.dp))
         }
