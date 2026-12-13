@@ -640,40 +640,36 @@ private fun ListingManagementCard(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(
+                    IconButton(
                         onClick = onEditClick,
-                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp)
+                        modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
                             Icons.Outlined.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp)
+                            contentDescription = "Изменить объявление",
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.primary
                         )
-                        Spacer(Modifier.width(5.dp))
-                        Text("Изменить")
                     }
-                    TextButton(
+                    IconButton(
                         onClick = { showDeleteDialog = true },
                         enabled = !isDeleting,
-                        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 0.dp),
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
+                        modifier = Modifier.size(36.dp)
                     ) {
                         if (isDeleting) {
                             CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.error
                             )
                         } else {
                             Icon(
                                 Icons.Outlined.Delete,
-                                contentDescription = null,
-                                modifier = Modifier.size(17.dp)
+                                contentDescription = "Удалить объявление",
+                                modifier = Modifier.size(20.dp),
+                                tint = MaterialTheme.colorScheme.error
                             )
                         }
-                        Spacer(Modifier.width(5.dp))
-                        Text("Удалить")
                     }
                 }
             }
