@@ -21,11 +21,11 @@ android {
 
     buildTypes {
         debug {
-            // Local Django server, reachable on a real device through `adb reverse tcp:8000 tcp:8000`.
-            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8000/\"")
+            // Development VPS. Cleartext HTTP is enabled only by app/src/debug/AndroidManifest.xml.
+            buildConfigField("String", "API_BASE_URL", "\"http://179.253.172.41/\"")
         }
         release {
-            // Set `sandstream.releaseApiUrl=https://your.domain/` in gradle.properties or ~/.gradle/gradle.properties.
+            // Set sandstream.releaseApiUrl=https://your.domain/ in gradle.properties or ~/.gradle/gradle.properties.
             val releaseApiUrl = providers.gradleProperty("sandstream.releaseApiUrl")
                 .orElse("https://api.sandstream.invalid/")
                 .get()

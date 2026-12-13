@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
@@ -194,35 +195,67 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () 
                     Text(contactPhone.ifBlank { "Телефон не указан" }, style = MaterialTheme.typography.bodyLarge)
                 }
                 Spacer(Modifier.height(18.dp))
-                Row(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    color = Color(0xFF17384D),
+                    tonalElevation = 2.dp
                 ) {
-                    Button(
-                        onClick = onWriteClick,
-                        modifier = Modifier.weight(1f).height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFE97828),
-                            contentColor = Color.White
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        horizontalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
-                        Icon(Icons.Outlined.Email, contentDescription = null)
-                        Spacer(Modifier.width(7.dp))
-                        Text("Написать", fontWeight = FontWeight.SemiBold)
-                    }
-                    if (contactPhone.isNotBlank()) {
-                        OutlinedButton(
-                            onClick = {
-                                val dialUri = Uri.parse("tel:${Uri.encode(contactPhone, "+*#;,")}")
-                                context.startActivity(Intent(Intent.ACTION_DIAL, dialUri))
-                            },
-                            modifier = Modifier.weight(1f).height(50.dp),
-                            shape = RoundedCornerShape(14.dp)
+                        Surface(
+                            modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onWriteClick),
+                            color = Color(0xFFE97828)
                         ) {
-                            Icon(Icons.Outlined.Phone, contentDescription = null)
-                            Spacer(Modifier.width(7.dp))
-                            Text("Позвонить", fontWeight = FontWeight.SemiBold)
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Email,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = Color(0xFFE7EDF1)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    "Написать",
+                                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                                    color = Color(0xFFE7EDF1),
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        if (contactPhone.isNotBlank()) {
+                            Surface(
+                                modifier = Modifier.weight(1f).fillMaxHeight().clickable {
+                                    val dialUri = Uri.parse("tel:${Uri.encode(contactPhone, "+*#;,")}")
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, dialUri))
+                                },
+                                color = Color(0xFF29475B)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalArrangement = Arrangement.Center,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.Phone,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = Color(0xFFE7EDF1)
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "Позвонить",
+                                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+                                        color = Color(0xFFE7EDF1),
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 }

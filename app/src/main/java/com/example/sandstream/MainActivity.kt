@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate("profile")
                                     } else {
                                         Toast.makeText(
-                                            this,
+                                            this@MainActivity,
                                             "Внутренний чат будет добавлен следующим этапом.",
                                             Toast.LENGTH_SHORT
                                         ).show()
@@ -217,6 +217,7 @@ class MainActivity : ComponentActivity() {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) hideNavigationBar()
     }
+
 
     private fun hideNavigationBar() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
