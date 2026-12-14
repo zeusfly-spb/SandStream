@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NoPhotography
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Subscriptions
@@ -580,26 +581,57 @@ private fun ListingManagementCard(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             val previewPhoto = listing.photos?.firstOrNull()
+            val photoCount = listing.photos.orEmpty().size
             Surface(
                 modifier = Modifier.size(82.dp),
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
-                if (previewPhoto != null) {
-                    AsyncImage(
-                        model = previewPhoto.image,
-                        contentDescription = "Фото объявления",
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Outlined.NoPhotography,
-                            contentDescription = "Нет фотографии",
-                            modifier = Modifier.size(29.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                Box(modifier = Modifier.fillMaxSize()) {
+                    if (previewPhoto != null) {
+                        AsyncImage(
+                            model = previewPhoto.image,
+                            contentDescription = "Фото объявления",
+                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
                         )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.NoPhotography,
+                                contentDescription = "Нет фотографии",
+                                modifier = Modifier.size(29.dp),
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                    if (photoCount > 1) {
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(4.dp),
+                            shape = RoundedCornerShape(5.dp),
+                            color = Color.Black.copy(alpha = 0.65f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.PhotoCamera,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(10.dp)
+                                )
+                                Text(
+                                    text = "$photoCount",
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
             }

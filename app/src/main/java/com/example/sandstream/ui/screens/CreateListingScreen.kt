@@ -17,6 +17,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import androidx.core.content.FileProvider
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -76,14 +85,66 @@ fun CreateListingScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
     var isGettingLocation by remember { mutableStateOf(false) }
+    val selectedPhotos = remember { mutableStateListOf<Uri>() }
+
+    val hasUnsavedChanges = remember(
+        viewModel.title,
+        viewModel.description,
+        viewModel.price,
+        viewModel.address,
+        selectedPhotos.size
+    ) {
+        viewModel.title.isNotBlank() ||
+        viewModel.description.isNotBlank() ||
+        viewModel.price.isNotBlank() ||
+        viewModel.address.isNotBlank() ||
+        selectedPhotos.isNotEmpty()
+    }
+
+    var showBackConfirmDialog by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = hasUnsavedChanges) {
+        showBackConfirmDialog = true
+    }
+
+    if (showBackConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackConfirmDialog = false },
+            title = { Text("Выйти без сохранения?") },
+            text = { Text("Все несохраненные данные объявления будут утеряны.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBackConfirmDialog = false
+                        onBack()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Text("Выйти")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackConfirmDialog = false }) {
+                    Text("Отмена")
+                }
+            }
+        )
+    }
+
     val onLocationResult: (Location?) -> Unit = { location ->
         isGettingLocation = false
         if (location != null) {
             viewModel.setListingLocation(location.latitude, location.longitude)
-            Toast.makeText(context, "Геопозиция получена", Toast.LENGTH_SHORT).show()
+            scope.launch {
+                snackbarHostState.showSnackbar("Геопозиция получена")
+            }
         } else {
-            Toast.makeText(context, "Не удалось определить местоположение. Проверьте GPS.", Toast.LENGTH_LONG).show()
+            scope.launch {
+                snackbarHostState.showSnackbar("Не удалось определить местоположение. Проверьте GPS.")
+            }
         }
     }
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -93,10 +154,11 @@ fun CreateListingScreen(
             isGettingLocation = true
             requestDeviceLocation(context, onLocationResult)
         } else {
-            Toast.makeText(context, "Разрешите доступ к местоположению в настройках приложения", Toast.LENGTH_LONG).show()
+            scope.launch {
+                snackbarHostState.showSnackbar("Разрешите доступ к местоположению в настройках приложения")
+            }
         }
     }
-    val selectedPhotos = remember { mutableStateListOf<Uri>() }
     var pendingCameraFile by remember { mutableStateOf<File?>(null) }
     var previewPhotos by remember { mutableStateOf<List<String>?>(null) }
     var previewInitialIndex by remember { mutableIntStateOf(0) }
@@ -109,7 +171,9 @@ fun CreateListingScreen(
             val newPhotos = uris.filterNot { selectedPhotos.contains(it) }.take(availableSlots)
             selectedPhotos.addAll(newPhotos)
             if (newPhotos.size < uris.size) {
-                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar("Можно добавить не более 5 фотографий")
+                }
             }
         }
     }
@@ -128,7 +192,9 @@ fun CreateListingScreen(
                 )
             } else {
                 photoFile.delete()
-                Toast.makeText(context, "Можно добавить не более 5 фотографий", Toast.LENGTH_SHORT).show()
+                scope.launch {
+                    snackbarHostState.showSnackbar("Можно добавить не более 5 фотографий")
+                }
             }
         } else {
             photoFile?.delete()
@@ -137,6 +203,7 @@ fun CreateListingScreen(
     }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -146,7 +213,9 @@ fun CreateListingScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = {
+                        if (hasUnsavedChanges) showBackConfirmDialog = true else onBack()
+                    }) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
                     }
                 },
@@ -687,6 +756,43 @@ private fun FormSection(
     }
 }
 
+class PhoneVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val rawDigits = text.text.filter { it.isDigit() }
+        val formatted = buildString {
+            if (rawDigits.isEmpty()) return@buildString
+            val digits = if (rawDigits.startsWith("7") || rawDigits.startsWith("8")) rawDigits.substring(1) else rawDigits
+            append("+7 (")
+            for (i in digits.indices) {
+                if (i == 3) append(") ")
+                if (i == 6) append("-")
+                if (i == 8) append("-")
+                if (i < 10) append(digits[i])
+            }
+        }
+
+        val numberOffsetTranslator = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int): Int {
+                val digits = text.text.take(offset).filter { it.isDigit() }
+                val dCount = if (digits.startsWith("7") || digits.startsWith("8")) (digits.length - 1).coerceAtLeast(0) else digits.length
+                if (dCount <= 0) return formatted.length.coerceAtMost(4)
+                var transformed = 4
+                if (dCount <= 3) transformed += dCount
+                else if (dCount <= 6) transformed += dCount + 2
+                else if (dCount <= 8) transformed += dCount + 3
+                else transformed += dCount + 4
+                return transformed.coerceAtMost(formatted.length)
+            }
+
+            override fun transformedToOriginal(offset: Int): Int {
+                return offset.coerceAtMost(text.text.length)
+            }
+        }
+
+        return TransformedText(AnnotatedString(formatted), numberOffsetTranslator)
+    }
+}
+
 @Composable
 private fun PremiumField(
     value: String,
@@ -695,7 +801,8 @@ private fun PremiumField(
     modifier: Modifier = Modifier.fillMaxWidth(),
     placeholder: String = "",
     minLines: Int = 1,
-    keyboardType: KeyboardType = KeyboardType.Text
+    keyboardType: KeyboardType = KeyboardType.Text,
+    visualTransformation: VisualTransformation = if (keyboardType == KeyboardType.Phone) PhoneVisualTransformation() else VisualTransformation.None
 ) {
     OutlinedTextField(
         value = value,
@@ -706,6 +813,7 @@ private fun PremiumField(
         minLines = minLines,
         singleLine = minLines == 1,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        visualTransformation = visualTransformation,
         shape = RoundedCornerShape(13.dp),
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedContainerColor = MaterialTheme.colorScheme.background,
