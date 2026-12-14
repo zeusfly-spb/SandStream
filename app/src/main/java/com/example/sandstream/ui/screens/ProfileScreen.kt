@@ -116,24 +116,6 @@ fun ProfileScreen(
                     onLogout = { viewModel.logout() }
                 )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    AccountMetric(
-                        modifier = Modifier.weight(1f),
-                        value = viewModel.myListings.size.toString(),
-                        label = "Мои объявления",
-                        icon = { Icon(Icons.Outlined.Inventory2, contentDescription = null) }
-                    )
-                    AccountMetric(
-                        modifier = Modifier.weight(1f),
-                        value = "Активен",
-                        label = "Аккаунт",
-                        icon = { Icon(Icons.Outlined.Notifications, contentDescription = null) }
-                    )
-                }
-
                 Button(
                     onClick = onCreateClick,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -463,55 +445,6 @@ private fun AccountHero(
                 ) {
                     Text("Выйти", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountMetric(
-    modifier: Modifier = Modifier,
-    value: String,
-    label: String,
-    icon: @Composable () -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Box(
-                    modifier = Modifier.size(38.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onPrimaryContainer) {
-                        icon()
-                    }
-                }
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    value,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
             }
         }
     }
