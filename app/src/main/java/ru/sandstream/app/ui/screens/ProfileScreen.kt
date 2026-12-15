@@ -152,7 +152,7 @@ fun ProfileScreen(
                     }
 
                     if (viewModel.myListings.isEmpty()) {
-                        EmptyListingsState(onCreateClick = onCreateClick)
+                        EmptyListingsState()
                     } else {
                         viewModel.myListings.forEach { listing ->
                             key(listing.id) {
@@ -678,7 +678,7 @@ private fun StatusPill(label: String, active: Boolean) {
 }
 
 @Composable
-private fun EmptyListingsState(onCreateClick: () -> Unit) {
+private fun EmptyListingsState() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -705,9 +705,6 @@ private fun EmptyListingsState(onCreateClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        TextButton(onClick = onCreateClick) {
-            Text("Добавить объявление", color = SandOrange, fontWeight = FontWeight.Bold)
-        }
     }
 }
 

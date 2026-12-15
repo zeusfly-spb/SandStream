@@ -47,6 +47,13 @@ class MainActivity : ComponentActivity() {
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
+                // Refresh the seller's listings whenever the Profile tab becomes active.
+                LaunchedEffect(currentRoute) {
+                    if (currentRoute == "profile") {
+                        profileViewModel.refreshMyListings()
+                    }
+                }
+
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
                     containerColor = MaterialTheme.colorScheme.background,
