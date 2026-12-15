@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.sandstream"
+    namespace = "ru.sandstream.app"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.sandstream"
+        applicationId = "ru.sandstream.app"
         minSdk = 23
         targetSdk = 37
         versionCode = 1
@@ -19,12 +19,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = providers.gradleProperty("sandstream.releaseStoreFile").orNull?.let { file(it) }
+            storePassword = providers.gradleProperty("sandstream.releaseStorePassword").orNull
+            keyAlias = providers.gradleProperty("sandstream.releaseKeyAlias").orNull
+            keyPassword = providers.gradleProperty("sandstream.releaseKeyPassword").orNull
+        }
+    }
     buildTypes {
         debug {
             // Development VPS. Cleartext HTTP is enabled only by app/src/debug/AndroidManifest.xml.
             buildConfigField("String", "API_BASE_URL", "\"http://179.253.172.41/\"")
         }
         release {
+            signingConfig = signingConfigs.getByName("release")
             // Set sandstream.releaseApiUrl=https://your.domain/ in gradle.properties or ~/.gradle/gradle.properties.
             val releaseApiUrl = providers.gradleProperty("sandstream.releaseApiUrl")
                 .orElse("https://api.sandstream.invalid/")
