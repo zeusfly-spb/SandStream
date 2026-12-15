@@ -76,6 +76,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import ru.sandstream.app.ui.theme.SandStreamTheme
+import ru.sandstream.app.ui.theme.SandNavy
+import ru.sandstream.app.ui.theme.SandOrange
 import ru.sandstream.app.ui.viewmodel.CreateListingViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -205,25 +207,51 @@ fun CreateListingScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(if (viewModel.isEditing) "Ваше объявление" else "Новое предложение", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(if (viewModel.isEditing) "Редактирование объявления" else "Создание объявления", style = MaterialTheme.typography.titleLarge)
-                    }
-                },
-                navigationIcon = {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = SandNavy,
+                tonalElevation = 2.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .height(64.dp)
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(onClick = {
                         if (hasUnsavedChanges) showBackConfirmDialog = true else onBack()
                     }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Назад",
+                            tint = Color.White
+                        )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            if (viewModel.isEditing) "Ваше объявление" else "Новое предложение",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SandOrange,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp
+                        )
+                        Text(
+                            if (viewModel.isEditing) "Редактирование объявления" else "Создание объявления",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
         },
         bottomBar = {
-            Surface(modifier = Modifier.imePadding(), shadowElevation = 8.dp, color = MaterialTheme.colorScheme.surface) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().imePadding().navigationBarsPadding(),
+                color = SandNavy,
+                tonalElevation = 2.dp
+            ) {
                 Button(
                     onClick = {
                         if (viewModel.title.isBlank()) {
@@ -251,13 +279,13 @@ fun CreateListingScreen(
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).height(54.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                     enabled = !viewModel.isSubmitting && !viewModel.isLoadingListing && viewModel.loadError == null,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary, contentColor = MaterialTheme.colorScheme.onSecondary)
+                    shape = RoundedCornerShape(0.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = SandOrange, contentColor = Color.White)
                 ) {
                     if (viewModel.isSubmitting) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onSecondary)
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                         Spacer(Modifier.width(10.dp))
                     } else {
                         Icon(Icons.Outlined.CheckCircle, null)
