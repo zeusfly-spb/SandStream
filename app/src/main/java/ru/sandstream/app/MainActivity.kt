@@ -1,6 +1,7 @@
 package ru.sandstream.app
 
 import android.os.Bundle
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
                 val catalogViewModel: CatalogViewModel = viewModel()
                 val profileViewModel: ProfileViewModel = viewModel()
                 val registrationViewModel: RegistrationViewModel = viewModel()
+                val chatListViewModel: ChatListViewModel = viewModel()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
@@ -51,6 +53,9 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(currentRoute) {
                     if (currentRoute == "profile") {
                         profileViewModel.refreshMyListings()
+                    }
+                    if (currentRoute == "messages") {
+                        chatListViewModel.refresh()
                     }
                 }
 
@@ -163,15 +168,24 @@ class MainActivity : ComponentActivity() {
                             ListingDetailScreen(
                                 viewModel = detailViewModel,
                                 onBack = { navController.popBackStack() },
-                                onWriteClick = {
+                                onWriteClick = { listingId ->
                                     if (!profileViewModel.isSessionChecked || profileViewModel.currentUser == null) {
                                         navController.navigate("profile")
                                     } else {
-                                        Toast.makeText(
-                                            this@MainActivity,
-                                            "Внутренний чат будет добавлен следующим этапом.",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        chatListViewModel.openListingConversation(
+                                            listingId = listingId,
+                                            onOpened = { conversation ->
+                                                val title = Uri.encode(conversation.listing_title)
+                                                val name = Uri.encode(
+                                                    listOf(conversation.other_user.first_name, conversation.other_user.last_name)
+                                                        .filter { it.isNotBlank() }.joinToString(" ")
+                                                )
+                                                navController.navigate("chat/${conversation.id}?listingTitle=$title&otherUserName=$name")
+                                            },
+                                            onError = { message ->
+                                                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                                            }
+                                        )
                                     }
                                 }
                             )
@@ -201,8 +215,46 @@ class MainActivity : ComponentActivity() {
                                 onCreateClick = { navController.navigate("create") },
                                 onRegistrationClick = { navController.navigate("register") },
                                 onEditClick = { listingId -> navController.navigate("create?listingId=$listingId") },
-                                onListingDeleted = { catalogViewModel.fetchListings() }
+                                onListingDeleted = { catalogViewModel.fetchListings() },
+                                onMessagesClick = { navController.navigate("messages") }
                             )
+                        }
+                        composable("messages") {
+                            ChatListScreen(
+                                viewModel = chatListViewModel,
+                                onBack = { navController.popBackStack() },
+                                onConversationClick = { conversation ->
+                                    val title = Uri.encode(conversation.listing_title)
+                                    val name = Uri.encode(
+                                        listOf(conversation.other_user.first_name, conversation.other_user.last_name)
+                                            .filter { it.isNotBlank() }.joinToString(" ")
+                                    )
+                                    navController.navigate("chat/${conversation.id}?listingTitle=$title&otherUserName=$name")
+                                }
+                            )
+                        }
+                        composable(
+                            route = "chat/{conversationId}?listingTitle={listingTitle}&otherUserName={otherUserName}",
+                            arguments = listOf(
+                                navArgument("conversationId") { type = NavType.IntType },
+                                navArgument("listingTitle") { type = NavType.StringType; defaultValue = "" },
+                                navArgument("otherUserName") { type = NavType.StringType; defaultValue = "" }
+                            )
+                        ) { entry ->
+                            val chatViewModel: ChatViewModel = viewModel()
+                            val currentUserId = profileViewModel.currentUser?.id
+                            if (currentUserId == null) {
+                                LaunchedEffect(Unit) { navController.navigate("profile") }
+                            } else {
+                                ChatScreen(
+                                    conversationId = entry.arguments?.getInt("conversationId") ?: 0,
+                                    listingTitle = entry.arguments?.getString("listingTitle").orEmpty(),
+                                    otherUserName = entry.arguments?.getString("otherUserName").orEmpty(),
+                                    currentUserId = currentUserId,
+                                    viewModel = chatViewModel,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
                         }
                         composable("register") {
                             RegistrationScreen(

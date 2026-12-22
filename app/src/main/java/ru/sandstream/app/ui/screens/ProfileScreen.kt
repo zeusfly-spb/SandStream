@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Email
@@ -53,7 +54,8 @@ fun ProfileScreen(
     onCreateClick: () -> Unit,
     onRegistrationClick: () -> Unit,
     onEditClick: (String) -> Unit,
-    onListingDeleted: () -> Unit = {}
+    onListingDeleted: () -> Unit = {},
+    onMessagesClick: () -> Unit = {}
 ) {
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -132,6 +134,16 @@ fun ProfileScreen(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
+                }
+
+                OutlinedButton(
+                    onClick = onMessagesClick,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Outlined.ChatBubbleOutline, contentDescription = null)
+                    Spacer(Modifier.width(9.dp))
+                    Text("Сообщения", style = MaterialTheme.typography.titleMedium)
                 }
 
                 ProfileSection(

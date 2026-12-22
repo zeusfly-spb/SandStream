@@ -74,4 +74,36 @@ class SandStreamRepository {
 
     suspend fun createSubscription(data: Map<String, Any>): Subscription? =
         safeCall(null) { api.createSubscription(data) }
+
+    // Messaging: read operations return safe empty fallbacks, while user actions
+    // (open/send/read) propagate HTTP errors so the ViewModel can show them.
+    suspend fun getConversations(token: String): List<ChatConversation> =
+        safeCall(emptyList()) { api.getConversations("Token $token") }
+
+    suspend fun openListingConversation(token: String, listingId: String): ChatConversation =
+        api.openListingConversation("Token $token", listingId)
+
+    suspend fun getConversationMessages(
+        token: String,
+        conversationId: Int,
+        before: String? = null,
+        limit: Int = 50
+    ): List<ChatMessage> = safeCall(emptyList()) {
+        api.getConversationMessages("Token $token", conversationId, before, limit)
+    }
+
+    suspend fun sendConversationMessage(
+        token: String,
+        conversationId: Int,
+        text: String
+    ): ChatMessage = api.sendConversationMessage(
+        "Token $token",
+        conversationId,
+        mapOf("text" to text)
+    )
+
+    suspend fun markConversationRead(
+        token: String,
+        conversationId: Int
+    ): ChatReadReceipt = api.markConversationRead("Token $token", conversationId)
 }

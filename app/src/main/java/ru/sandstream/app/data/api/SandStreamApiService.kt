@@ -84,4 +84,37 @@ interface SandStreamApiService {
 
     @POST("api/catalog/subscriptions/")
     suspend fun createSubscription(@Body subscription: Map<String, @JvmSuppressWildcards Any>): Subscription
+
+    // Messaging API (Knox token authentication).
+    @GET("api/messaging/conversations/")
+    suspend fun getConversations(
+        @Header("Authorization") authorization: String
+    ): List<ChatConversation>
+
+    @POST("api/messaging/listings/{listingId}/conversation/")
+    suspend fun openListingConversation(
+        @Header("Authorization") authorization: String,
+        @Path("listingId") listingId: String
+    ): ChatConversation
+
+    @GET("api/messaging/conversations/{conversationId}/messages/")
+    suspend fun getConversationMessages(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: Int,
+        @Query("before") before: String? = null,
+        @Query("limit") limit: Int = 50
+    ): List<ChatMessage>
+
+    @POST("api/messaging/conversations/{conversationId}/messages/")
+    suspend fun sendConversationMessage(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: Int,
+        @Body body: Map<String, @JvmSuppressWildcards String>
+    ): ChatMessage
+
+    @POST("api/messaging/conversations/{conversationId}/read/")
+    suspend fun markConversationRead(
+        @Header("Authorization") authorization: String,
+        @Path("conversationId") conversationId: Int
+    ): ChatReadReceipt
 }

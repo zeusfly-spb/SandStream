@@ -51,7 +51,7 @@ import ru.sandstream.app.ui.viewmodel.ListingDetailViewModel
 fun ListingDetailScreen(
     viewModel: ListingDetailViewModel,
     onBack: () -> Unit,
-    onWriteClick: () -> Unit
+    onWriteClick: (String) -> Unit
 ) {
     val listing = viewModel.listing
     when {
@@ -65,13 +65,13 @@ fun ListingDetailScreen(
                 Text("Объявление не найдено", style = MaterialTheme.typography.titleLarge)
             }
         }
-        else -> ListingDetailContent(listing = listing, onBack = onBack, onWriteClick = onWriteClick)
+        else -> ListingDetailContent(listing = listing, onBack = onBack, onWriteClick = { onWriteClick(listing.id) })
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () -> Unit = {}) {
+fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: (String) -> Unit = {}) {
     val context = LocalContext.current
     var selectedPhotoIndex by remember { mutableStateOf<Int?>(null) }
     val photos = remember(listing.photos) { listing.photos.orEmpty().sortedBy { it.position } }
@@ -124,7 +124,7 @@ fun ListingDetailContent(listing: Listing, onBack: () -> Unit, onWriteClick: () 
                     horizontalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     Surface(
-                        modifier = Modifier.weight(1f).fillMaxHeight().clickable(onClick = onWriteClick),
+                        modifier = Modifier.weight(1f).fillMaxHeight().clickable { onWriteClick(listing.id) },
                         color = Color(0xFFE97828)
                     ) {
                         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
