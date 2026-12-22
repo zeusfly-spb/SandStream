@@ -56,10 +56,13 @@ class ChatWebSocketClient {
         if (!reconnectEnabled) return
 
         val base = RetrofitClient.BASE_URL.toHttpUrl()
+        // HttpUrl supports only HTTP(S) schemes. Build the path first, then
+        // convert the URL string for OkHttp's WebSocket request parser.
         val url = base.newBuilder()
-            .scheme(if (base.isHttps) "wss" else "ws")
             .addPathSegments("ws/api/messaging/conversations/$id/")
             .build()
+            .toString()
+            .replaceFirst(Regex("^https?"), if (base.isHttps) "wss" else "ws")
 
         val request = Request.Builder()
             .url(url)
