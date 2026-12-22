@@ -1,6 +1,7 @@
 package ru.sandstream.app.data.repository
 
 import ru.sandstream.app.data.api.RetrofitClient
+import ru.sandstream.app.data.repository.PushTokenRegistrar
 import ru.sandstream.app.data.model.AuthResponse
 import ru.sandstream.app.data.model.AuthUser
 import ru.sandstream.app.data.model.CurrentUserResponse
@@ -30,12 +31,14 @@ class AuthRepository(
             )
         )
         tokenStorage.saveToken(response.token)
+        PushTokenRegistrar.refresh(response.token)
         response
     }
 
     suspend fun login(email: String, password: String): Result<AuthResponse> = runCatching {
         val response = api.login(LoginRequest(email.trim(), password))
         tokenStorage.saveToken(response.token)
+        PushTokenRegistrar.refresh(response.token)
         response
     }
 
@@ -51,6 +54,7 @@ class AuthRepository(
         val token = tokenStorage.getToken()
         try {
             if (!token.isNullOrBlank()) {
+                PushTokenRegistrar.unregister(token)
                 api.logout("Token $token")
             }
         } catch (_: Exception) {

@@ -44,3 +44,8 @@ data class ChatMessage(
 data class ChatReadReceipt(
     val marked_read: Int
 )
+
+data class PushDeviceRequest(
+    val token: String,
+    val platform: String = "android"
+)

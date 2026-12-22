@@ -85,7 +85,19 @@ interface SandStreamApiService {
     @POST("api/catalog/subscriptions/")
     suspend fun createSubscription(@Body subscription: Map<String, @JvmSuppressWildcards Any>): Subscription
 
-    // Messaging API (Knox token authentication).
+    // Push registration and messaging API (Knox token authentication).
+    @POST("api/messaging/devices/")
+    suspend fun registerPushDevice(
+        @Header("Authorization") authorization: String,
+        @Body request: PushDeviceRequest
+    ): Map<String, Boolean>
+
+    @DELETE("api/messaging/devices/")
+    suspend fun unregisterPushDevice(
+        @Header("Authorization") authorization: String,
+        @Body request: PushDeviceRequest
+    ): Map<String, Boolean>
+
     @GET("api/messaging/conversations/")
     suspend fun getConversations(
         @Header("Authorization") authorization: String

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import ru.sandstream.app.data.api.ChatWebSocketClient
 import ru.sandstream.app.data.model.ChatConversation
 import ru.sandstream.app.data.model.ChatMessage
 import ru.sandstream.app.data.repository.AuthRepository
@@ -68,7 +69,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val tokenStorage = TokenStorage(application)
     private val authRepository = AuthRepository(tokenStorage)
     private val repository = SandStreamRepository()
+    private val webSocketClient = ChatWebSocketClient()
 
+    var isRealtimeConnected by mutableStateOf(false)
+        private set
     var messages by mutableStateOf<List<ChatMessage>>(emptyList())
         private set
     var messageInput by mutableStateOf("")
@@ -83,6 +87,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     fun load(conversationId: Int) {
         if (loadedConversationId == conversationId || isLoading) return
+        webSocketClient.close()
+        isRealtimeConnected = false
+        messages = emptyList()
         loadedConversationId = conversationId
         viewModelScope.launch {
             isLoading = true
@@ -95,6 +102,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 messages = repository.getConversationMessages(token, conversationId)
                 repository.markConversationRead(token, conversationId)
+                webSocketClient.connect(
+                    conversationId = conversationId,
+                    token = token,
+                    onMessage = { incoming ->
+                        viewModelScope.launch {
+                            messages = (messages + incoming)
+                                .distinctBy { it.id }
+                                .sortedBy { it.created_at }
+                            repository.markConversationRead(token, conversationId)
+                        }
+                    },
+                    onStateChanged = { connected ->
+                        viewModelScope.launch { isRealtimeConnected = connected }
+                    }
+                )
             } catch (error: Exception) {
                 loadedConversationId = null
                 errorMessage = authRepository.getErrorMessage(error)
@@ -102,6 +124,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 isLoading = false
             }
         }
+    }
+
+    override fun onCleared() {
+        webSocketClient.close()
+        super.onCleared()
     }
 
     fun send(conversationId: Int) {
@@ -117,7 +144,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
                 val sent = repository.sendConversationMessage(token, conversationId, text)
-                messages = messages + sent
+                messages = (messages + sent).distinctBy { it.id }.sortedBy { it.created_at }
                 messageInput = ""
             } catch (error: Exception) {
                 errorMessage = authRepository.getErrorMessage(error)

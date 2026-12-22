@@ -1,11 +1,17 @@
 package ru.sandstream.app
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -20,6 +26,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
@@ -35,8 +42,27 @@ import ru.sandstream.app.ui.theme.SandStreamTheme
 import ru.sandstream.app.ui.viewmodel.*
 
 class MainActivity : ComponentActivity() {
+    private var pendingPushConversationId by mutableStateOf<String?>(null)
+    private var pendingPushListingTitle by mutableStateOf("")
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    companion object {
+        const val EXTRA_CONVERSATION_ID = "conversation_id"
+        const val EXTRA_LISTING_TITLE = "listing_title"
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readPushIntent(intent)
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         enableEdgeToEdge()
         hideNavigationBar()
         setContent {
@@ -46,6 +72,28 @@ class MainActivity : ComponentActivity() {
                 val profileViewModel: ProfileViewModel = viewModel()
                 val registrationViewModel: RegistrationViewModel = viewModel()
                 val chatListViewModel: ChatListViewModel = viewModel()
+
+                LaunchedEffect(
+                    pendingPushConversationId,
+                    pendingPushListingTitle,
+                    profileViewModel.isSessionChecked,
+                    profileViewModel.currentUser
+                ) {
+                    val conversationId = pendingPushConversationId
+                    if (conversationId != null && profileViewModel.isSessionChecked) {
+                        if (profileViewModel.currentUser != null) {
+                            val title = Uri.encode(pendingPushListingTitle)
+                            navController.navigate(
+                                "chat/$conversationId?listingTitle=$title&otherUserName="
+                            ) { launchSingleTop = true }
+                        } else {
+                            navController.navigate("profile") { launchSingleTop = true }
+                        }
+                        pendingPushConversationId = null
+                        pendingPushListingTitle = ""
+                    }
+                }
+
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
 
@@ -278,6 +326,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readPushIntent(intent)
+    }
+
+    private fun readPushIntent(intent: Intent?) {
+        pendingPushConversationId = intent?.getStringExtra(EXTRA_CONVERSATION_ID)
+        pendingPushListingTitle = intent?.getStringExtra(EXTRA_LISTING_TITLE).orEmpty()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
