@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "905976591374",
+    "project_id": "sandstream-bcb3d",
+    "storage_bucket": "sandstream-bcb3d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:905976591374:android:b79b255b8e6afa9746785f",
+        "android_client_info": {
+          "package_name": "ru.sandstream.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAPu9jkAw7UgCHevOHCiBsyuhDp4tZHVvM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
