@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.firebase.FirebaseApp
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -57,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         readPushIntent(intent)
         if (
+            FirebaseApp.getApps(this).isNotEmpty() &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -86,11 +88,11 @@ class MainActivity : ComponentActivity() {
                             navController.navigate(
                                 "chat/$conversationId?listingTitle=$title&otherUserName="
                             ) { launchSingleTop = true }
+                            pendingPushConversationId = null
+                            pendingPushListingTitle = ""
                         } else {
                             navController.navigate("profile") { launchSingleTop = true }
                         }
-                        pendingPushConversationId = null
-                        pendingPushListingTitle = ""
                     }
                 }
 
